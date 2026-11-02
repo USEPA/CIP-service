@@ -1,51 +1,134 @@
-DROP TABLE IF EXISTS cipsrv_nhdplustopo_h.catchment_26904_topo CASCADE;
+DROP TABLE IF EXISTS cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo CASCADE;
 
-SELECT topology.DropTopology('cipsrv_nhdplustopo_h_catchment_fabric_26904');
+DO $$
+BEGIN
+   IF EXISTS (SELECT 1 FROM topology.topology WHERE name = 'cipsrv_nhdplustopo_m_nhdpluscatchment_26904') 
+   THEN
+      PERFORM topology.DropTopology('cipsrv_nhdplustopo_m_nhdpluscatchment_26904');
+   END IF;
+END;$$;
 
-DROP SCHEMA IF EXISTS cipsrv_nhdplustopo_h_catchment_fabric_26904 CASCADE;
+DROP SCHEMA IF EXISTS cipsrv_nhdplustopo_m_nhdpluscatchment_26904 CASCADE;
 
-CREATE TABLE IF NOT EXISTS cipsrv_nhdplustopo_h.catchment_26904_topo(
+CREATE TABLE IF NOT EXISTS cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo(
     objectid           INTEGER    NOT NULL
-   ,catchmentstatecode VARCHAR(2) NOT NULL
    ,nhdplusid          BIGINT     NOT NULL
+   ,sourcefc           VARCHAR
+   ,gridcode           INTEGER
    ,areasqkm           NUMERIC    NOT NULL
-   ,state_count        INTEGER
-   ,CONSTRAINT catchment_26904_topo_pk  PRIMARY KEY(catchmentstatecode,nhdplusid)
-   ,CONSTRAINT catchment_26904_topo_u01 UNIQUE(objectid)
+   ,vpuid              VARCHAR    NOT NULL
+   ,CONSTRAINT nhdpluscatchment_26904_topo_pk  PRIMARY KEY(nhdplusid)
+   ,CONSTRAINT nhdpluscatchment_26904_topo_u01 UNIQUE(objectid)
 );
 
-ALTER TABLE IF EXISTS cipsrv_nhdplustopo_h.catchment_26904_topo
+ALTER TABLE IF EXISTS cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo
 OWNER to cipsrv;
 
-GRANT SELECT ON TABLE cipsrv_nhdplustopo_h.catchment_26904_topo TO PUBLIC;
+GRANT SELECT ON TABLE cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo TO PUBLIC;
 
-CREATE INDEX IF NOT EXISTS catchment_26904_topo_i01
-ON cipsrv_nhdplustopo_h.catchment_26904_topo(catchmentstatecode);
+CREATE INDEX IF NOT EXISTS nhdpluscatchment_26904_topo_i01
+ON cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo(sourcefc);
 
-CREATE INDEX IF NOT EXISTS catchment_26904_topo_i02
-ON cipsrv_nhdplustopo_h.catchment_26904_topo(nhdplusid);
+CREATE INDEX IF NOT EXISTS nhdpluscatchment_26904_topo_i02
+ON cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo(vpuid);
 
 SELECT topology.CreateTopology(
-    toponame := 'cipsrv_nhdplustopo_h_catchment_fabric_26904'
-   ,srid     := 26904
-   ,prec     := 0.001
+    atopology    := 'cipsrv_nhdplustopo_m_nhdpluscatchment_26904'
+   ,srid         := 26904
+   ,prec         := 0.001
+   ,useslargeids := TRUE
 );
 
 SELECT topology.AddTopoGeometryColumn(
-    'cipsrv_nhdplustopo_h_catchment_fabric_26904'
-   ,'cipsrv_nhdplustopo_h'
-   ,'catchment_26904_topo'
-   ,'topo_geom'
-   ,'POLYGON'
+    toponame := 'cipsrv_nhdplustopo_m_nhdpluscatchment_26904'
+   ,schema   := 'cipsrv_nhdplustopo_m'
+   ,tbl      := 'nhdpluscatchment_26904_topo'
+   ,col      := 'topo_geom'
+   ,ltype    := 'POLYGON'
 );
 
-GRANT USAGE ON SCHEMA cipsrv_nhdplustopo_h_catchment_fabric_26904           TO PUBLIC;
-GRANT SELECT ON TABLE cipsrv_nhdplustopo_h_catchment_fabric_26904.edge_data TO PUBLIC;
-GRANT SELECT ON TABLE cipsrv_nhdplustopo_h_catchment_fabric_26904.face      TO PUBLIC;
-GRANT SELECT ON TABLE cipsrv_nhdplustopo_h_catchment_fabric_26904.relation  TO PUBLIC;
-GRANT SELECT ON TABLE cipsrv_nhdplustopo_h_catchment_fabric_26904.node      TO PUBLIC;
+GRANT USAGE ON SCHEMA cipsrv_nhdplustopo_m_nhdpluscatchment_26904           TO PUBLIC;
+GRANT SELECT ON TABLE cipsrv_nhdplustopo_m_nhdpluscatchment_26904.edge_data TO PUBLIC;
+GRANT SELECT ON TABLE cipsrv_nhdplustopo_m_nhdpluscatchment_26904.face      TO PUBLIC;
+GRANT SELECT ON TABLE cipsrv_nhdplustopo_m_nhdpluscatchment_26904.relation  TO PUBLIC;
+GRANT SELECT ON TABLE cipsrv_nhdplustopo_m_nhdpluscatchment_26904.node      TO PUBLIC;
 
-CREATE OR REPLACE PROCEDURE cipsrv_nhdplustopo_h.unravel_topology_26904(
+CREATE OR REPLACE PROCEDURE cipsrv_nhdplustopo_m.nuketopo_26904(
+    IN p_blast_zone GEOMETRY
+)
+LANGUAGE 'plpgsql'
+AS $BODY$
+DECLARE
+   sdo_input     GEOMETRY;
+   ary_topoids   BIGINT[];
+   int_count     INTEGER;
+   sdo_bbox      GEOMETRY;
+   
+BEGIN
+
+   IF ST_SRID(p_blast_zone) = 26904
+   THEN
+      sdo_input := p_blast_zone;
+   
+   ELSE
+      sdo_input := ST_TRANSFORM(p_blast_zone,26904);
+
+   END IF;
+   
+   SELECT
+   ARRAY(
+      SELECT
+      (b.topo_geom).id
+      FROM
+      cipsrv_nhdplus_m.nhdpluscatchment_26904 a
+      JOIN
+      cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo b
+      ON
+      b.objectid = a.objectid
+      WHERE
+      ST_INTERSECTS(
+          a.shape
+         ,sdo_input
+      )
+   )
+   INTO ary_topoids;
+
+   RAISE WARNING 'found % catchments',ARRAY_LENGTH(ary_topoids,1);
+   
+   IF COALESCE(ARRAY_LENGTH(ary_topoids,1),0) = 0
+   THEN
+      RETURN;
+   
+   END IF;
+   
+   DELETE FROM cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo a
+   WHERE
+   (a.topo_geom).id = ANY(ary_topoids);
+   
+   GET DIAGNOSTICS int_count = ROW_COUNT;
+   
+   RAISE WARNING 'deleted % topo features',int_count;
+   
+   DELETE FROM cipsrv_nhdplustopo_m_nhdpluscatchment_26904.relation a
+   WHERE
+   a.topogeo_id = ANY(ary_topoids);
+   
+   GET DIAGNOSTICS int_count = ROW_COUNT;
+   
+   RAISE WARNING 'deleted % relation elements',int_count;
+   
+   COMMIT;
+   
+   sdo_bbox := ST_BUFFER(sdo_input,1000);
+   
+   PERFORM RemoveUnusedPrimitives('cipsrv_nhdplustopo_m_nhdpluscatchment_26904',sdo_bbox);
+   
+   COMMIT;
+   
+END
+$BODY$;
+
+CREATE OR REPLACE PROCEDURE cipsrv_nhdplustopo_m.unravel_topology_26904(
     IN  p_bad_edge_id      INTEGER
    ,OUT out_avoid_objectid INTEGER[]
 )
@@ -69,7 +152,7 @@ BEGIN
     int_left_face
    ,int_right_face
    FROM
-   cipsrv_nhdplustopo_h_catchment_fabric_26904.edge_data a
+   cipsrv_nhdplustopo_m_nhdpluscatchment_26904.edge_data a
    WHERE
    a.edge_id = p_bad_edge_id;
    
@@ -87,7 +170,7 @@ BEGIN
       INTO 
       int_topogeo_id
       FROM
-      cipsrv_nhdplustopo_h_catchment_fabric_26904.relation a
+      cipsrv_nhdplustopo_m_nhdpluscatchment_26904.relation a
       WHERE
       a.element_id = int_left_face;
       
@@ -96,7 +179,7 @@ BEGIN
       INTO 
       int_objectid
       FROM
-      cipsrv_nhdplustopo_h.catchment_26904_topo a
+      cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo a
       WHERE
       (a.topo_geom).id = int_topogeo_id;
 
@@ -121,7 +204,7 @@ BEGIN
       INTO 
       int_topogeo_id
       FROM
-      cipsrv_nhdplustopo_h_catchment_fabric_26904.relation a
+      cipsrv_nhdplustopo_m_nhdpluscatchment_26904.relation a
       WHERE
       a.element_id = int_right_face;
       
@@ -130,7 +213,7 @@ BEGIN
       INTO 
       int_objectid
       FROM
-      cipsrv_nhdplustopo_h.catchment_26904_topo a
+      cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo a
       WHERE
       (a.topo_geom).id = int_topogeo_id;
 
@@ -152,28 +235,28 @@ BEGIN
    LOOP
       
       RAISE WARNING ' deleting objectid %',int_objectid;
-      DELETE FROM cipsrv_nhdplustopo_h.catchment_26904_topo a
+      DELETE FROM cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo a
       WHERE a.objectid = out_avoid_objectid[i];
     
       RAISE WARNING ' deleting relation %',int_topogeo_id;
-      DELETE FROM cipsrv_nhdplustopo_h_catchment_fabric_26904.relation a
+      DELETE FROM cipsrv_nhdplustopo_m_nhdpluscatchment_26904.relation a
       WHERE a.topogeo_id = ary_topogeo_id[i];
       
    END LOOP;
 
    RAISE WARNING ' deleting edge %',p_bad_edge_id;
-   PERFORM ST_RemEdgeNewFace('cipsrv_nhdplustopo_h_catchment_fabric_26904',p_bad_edge_id);
+   PERFORM ST_RemEdgeNewFace('cipsrv_nhdplustopo_m_nhdpluscatchment_26904',p_bad_edge_id);
    COMMIT;
    
 END 
 $BODY$;
 
-CREATE OR REPLACE PROCEDURE cipsrv_nhdplustopo_h.load_26904(
-    p_state   VARCHAR
-   ,p_chunk   INTEGER  DEFAULT 10000
-   ,p_commit  INTEGER  DEFAULT 1000
-   ,p_analyze INTEGER  DEFAULT 5000
-   ,p_focus   GEOMETRY DEFAULT NULL
+CREATE OR REPLACE PROCEDURE cipsrv_nhdplustopo_m.load_26904(
+    IN p_vpuid   VARCHAR
+   ,IN p_chunk   INTEGER  DEFAULT 10000
+   ,IN p_commit  INTEGER  DEFAULT 1000
+   ,IN p_analyze INTEGER  DEFAULT 5000
+   ,IN p_focus   GEOMETRY DEFAULT NULL
 )
 LANGUAGE 'plpgsql'
 AS $BODY$
@@ -205,13 +288,13 @@ BEGIN
       SELECT
       DISTINCT a.objectid
       FROM
-      cipdev_epageofab_h.catchment_fabric_26904_3 a
+      cipsrv_nhdplus_m.nhdpluscatchment_26904 a
       JOIN
-      cipsrv_nhdplustopo_h_catchment_fabric_26904.edge_data b
+      cipsrv_nhdplustopo_m_nhdpluscatchment_26904.edge_data b
       ON ST_INTERSECTS(a.shape,b.geom)
       WHERE
-          a.catchmentstatecode = p_state
-      AND NOT EXISTS (SELECT 1 FROM cipsrv_nhdplustopo_h.catchment_26904_topo c WHERE c.objectid = a.objectid)
+          (p_vpuid = 'ALL' OR a.vpuid = p_vpuid)
+      AND NOT EXISTS (SELECT 1 FROM cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo c WHERE c.objectid = a.objectid)
       AND ( b.left_face != 0 OR b.right_face != 0  ) 
       AND a.objectid != ALL(COALESCE(avoid_objs,ARRAY[]::INT[]))
       AND (
@@ -227,22 +310,23 @@ BEGIN
          boo_check := TRUE;
          
          BEGIN
-            INSERT INTO cipsrv_nhdplustopo_h.catchment_26904_topo(
-               objectid, catchmentstatecode, nhdplusid, areasqkm, state_count, topo_geom)
+            INSERT INTO cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo(
+               objectid, nhdplusid, sourcefc, gridcode, areasqkm, vpuid, topo_geom)
             SELECT
              aa.objectid
-            ,aa.catchmentstatecode
             ,aa.nhdplusid
+            ,aa.sourcefc
+            ,aa.gridcode
             ,aa.areasqkm
-            ,aa.state_count
+            ,aa.vpuid
             ,topology.toTopoGeom(
                 aa.shape
-               ,'cipsrv_nhdplustopo_h_catchment_fabric_26904'
+               ,'cipsrv_nhdplustopo_m_nhdpluscatchment_26904'
                ,1
                ,0.001
              )
             FROM
-            cipdev_epageofab_h.catchment_fabric_26904_3 aa
+            cipsrv_nhdplus_m.nhdpluscatchment_26904 aa
             WHERE 
             aa.objectid = rec.objectid;
             
@@ -259,22 +343,23 @@ BEGIN
                   RAISE WARNING '   bouncing on tuple ordering for %',rec.objectid;
                   
                   BEGIN
-                     INSERT INTO cipsrv_nhdplustopo_h.catchment_26904_topo(
-                        objectid, catchmentstatecode, nhdplusid, areasqkm, state_count, topo_geom)
+                     INSERT INTO cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo(
+                        objectid, nhdplusid, sourcefc, gridcode, areasqkm, vpuid, topo_geom)
                      SELECT
                       aa.objectid
-                     ,aa.catchmentstatecode
                      ,aa.nhdplusid
+                     ,aa.sourcefc
+                     ,aa.gridcode
                      ,aa.areasqkm
-                     ,aa.state_count
+                     ,aa.vpuid
                      ,topology.toTopoGeom(
                          ST_UNION(aa.shape,aa.shape)
-                        ,'cipsrv_nhdplustopo_h_catchment_fabric_26904'
+                        ,'cipsrv_nhdplustopo_m_nhdpluscatchment_26904'
                         ,1
                         ,0.001
                       )
                      FROM
-                     cipdev_epageofab_h.catchment_fabric_26904_3 aa
+                     cipsrv_nhdplus_m.nhdpluscatchment_26904 aa
                      WHERE
                      aa.objectid = rec.objectid;
                      
@@ -302,11 +387,19 @@ BEGIN
                   int_cmt := int_cmt + 1;
                   int_anl := int_anl + 1;
                   
+               ELSIF SQLERRM = 'SQL/MM Spatial exception - geometry crosses a node'
+               THEN
+                  RAISE WARNING '   geometry crosses a node issue with objectid %, will avoid', rec.objectid;
+                  avoid_objs := ARRAY_APPEND(avoid_objs,rec.objectid);
+                  
+                  int_cmt := int_cmt + 1;
+                  int_anl := int_anl + 1;
+                  
                ELSE
                   RAISE WARNING '%',SQLERRM;
                   bad_edge := (SPLIT_PART(SQLERRM,' ',-1))::INTEGER;
                   RAISE WARNING 'bad edge: % for objectid %',bad_edge,rec.objectid;
-                  CALL cipsrv_epageofab_h.unravel_topology(bad_edge,tmp_objs);
+                  CALL cipsrv_nhdplustopo_m.unravel_topology_26904(bad_edge,tmp_objs);
                   avoid_objs := ARRAY_CAT(avoid_objs,tmp_objs);
                   avoid_objs := ARRAY_APPEND(avoid_objs,rec.objectid);
                
@@ -318,8 +411,8 @@ BEGIN
          THEN
             COMMIT;
             RAISE WARNING '   committing and analyzing %', int_anl;
-            EXECUTE 'ANALYZE cipsrv_nhdplustopo_h_catchment_fabric_26904.edge_data';
-            EXECUTE 'ANALYZE cipsrv_nhdplustopo_h_catchment_fabric_26904.face';
+            EXECUTE 'ANALYZE cipsrv_nhdplustopo_m_nhdpluscatchment_26904.edge_data';
+            EXECUTE 'ANALYZE cipsrv_nhdplustopo_m_nhdpluscatchment_26904.face';
             int_cmt := 0;
             int_anl := 0;
             
@@ -338,25 +431,26 @@ BEGIN
        
       IF NOT boo_check
       THEN
-         INSERT INTO cipsrv_nhdplustopo_h.catchment_26904_topo(
-            objectid, catchmentstatecode, nhdplusid, areasqkm, state_count, topo_geom)
+         INSERT INTO cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo(
+            objectid, nhdplusid, sourcefc, gridcode, areasqkm, vpuid, topo_geom)
          SELECT
           aa.objectid
-         ,aa.catchmentstatecode
          ,aa.nhdplusid
+         ,aa.sourcefc
+         ,aa.gridcode
          ,aa.areasqkm
-         ,aa.state_count
+         ,aa.vpuid
          ,topology.toTopoGeom(
              aa.shape
-            ,'cipsrv_nhdplustopo_h_catchment_fabric_26904'
+            ,'cipsrv_nhdplustopo_m_nhdpluscatchment_26904'
             ,1
             ,0.001
           )
          FROM
-         cipdev_epageofab_h.catchment_fabric_26904_3 aa
+         cipsrv_nhdplus_m.nhdpluscatchment_26904 aa
          WHERE
-             aa.catchmentstatecode = p_state
-         AND NOT EXISTS (SELECT 1 FROM cipsrv_nhdplustopo_h.catchment_26904_topo cc WHERE cc.objectid = aa.objectid)
+             (p_vpuid = 'ALL' OR aa.vpuid = p_vpuid)
+         AND NOT EXISTS (SELECT 1 FROM cipsrv_nhdplustopo_m.nhdpluscatchment_26904_topo cc WHERE cc.objectid = aa.objectid)
          AND aa.objectid != ALL(COALESCE(avoid_objs,ARRAY[]::INT[]))
          AND (
             p_focus IS NULL
@@ -373,7 +467,7 @@ BEGIN
          
          IF int_cnt = 0
          THEN
-            RAISE WARNING '   % seems done',p_state;
+            RAISE WARNING '   % seems done',p_vpuid;
             EXIT outer;
             
          END IF;
@@ -391,7 +485,7 @@ $BODY$;
 
 DO $$DECLARE   
 BEGIN
-   CALL cipsrv_nhdplustopo_h.load_26904('HI',p_commit := 100);
+   CALL cipsrv_nhdplustopo_m.load_26904('ALL',p_commit := 100);
    
 END$$;
 

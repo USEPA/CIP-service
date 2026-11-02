@@ -1,0 +1,15 @@
+pg_dump.exe -h $env:POSTGRSQL_HOST -p $env:POSTGRSQL_PORT`
+-d $env:POSTGRSQL_DB -U cipsrv -Fc -v `
+-t cipsrv_nhdplusgrid_h.fac_3338_rdt  `
+-t cipsrv_nhdplusgrid_h.fac_5070_rdt  `
+-t cipsrv_nhdplusgrid_h.fac_26904_rdt `
+-t cipsrv_nhdplusgrid_h.fac_32161_rdt `
+-t cipsrv_nhdplusgrid_h.fac_32655_rdt `
+-t cipsrv_nhdplusgrid_h.fac_32702_rdt `
+-t cipsrv_nhdplusgrid_h.fdr_3338_rdt  `
+-t cipsrv_nhdplusgrid_h.fdr_5070_rdt  `
+-t cipsrv_nhdplusgrid_h.fdr_26904_rdt `
+-t cipsrv_nhdplusgrid_h.fdr_32161_rdt `
+-t cipsrv_nhdplusgrid_h.fdr_32655_rdt `
+-t cipsrv_nhdplusgrid_h.fdr_32702_rdt `
+-f cipsrv_nhdplusgrid_h_r2_1.dmp

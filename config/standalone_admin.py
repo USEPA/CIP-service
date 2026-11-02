@@ -72,6 +72,7 @@ def main(
       shutil.copytree(
           os.path.join('../admin','jupyter')
          ,os.path.join(outdir,'jupyter')
+         ,dirs_exist_ok = True
       );     
    
    ###############################################################################
