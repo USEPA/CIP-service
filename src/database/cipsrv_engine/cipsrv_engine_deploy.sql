@@ -1326,7 +1326,7 @@ BEGIN
          ,istribal             VARCHAR(1)  NOT NULL
          ,istribal_areasqkm    NUMERIC
          ,isnavigable          VARCHAR(1)  NOT NULL
-         ,shape                GEOMETRY
+         ,shape                public.GEOMETRY
       );
 
       CREATE UNIQUE INDEX tmp_cip_out_pk 
@@ -1376,13 +1376,13 @@ BEGIN
          ,areasqkm                    NUMERIC
          ,hydroseq                    BIGINT
          ,orderingkey                 NUMERIC
-         ,shape                       GEOMETRY
-         ,shape_3338                  GEOMETRY
-         ,shape_5070                  GEOMETRY
-         ,shape_26904                 GEOMETRY
-         ,shape_32161                 GEOMETRY
-         ,shape_32655                 GEOMETRY
-         ,shape_32702                 GEOMETRY
+         ,shape                       public.GEOMETRY
+         ,shape_3338                  public.GEOMETRY
+         ,shape_5070                  public.GEOMETRY
+         ,shape_26904                 public.GEOMETRY
+         ,shape_32161                 public.GEOMETRY
+         ,shape_32655                 public.GEOMETRY
+         ,shape_32702                 public.GEOMETRY
       );
 
       CREATE UNIQUE INDEX tmp_catchments_pk
@@ -2083,6 +2083,130 @@ BEGIN
 END$$;
 
 --******************************--
+----- functions/edgecheck.sql 
+
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_engine.edges2rings';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('DROP FUNCTION IF EXISTS %s(%s)',a,b);ELSE
+   IF a IS NOT NULL THEN EXECUTE FORMAT('DROP FUNCTION IF EXISTS %s',a);END IF;END IF;
+END$$;
+
+CREATE OR REPLACE FUNCTION cipsrv_engine.edgescheck(
+    IN  p_node_id         BIGINT
+   ,IN  p_edge_candidates BIGINT[]
+   ,IN  p_interior        VARCHAR
+   ,IN  p_topology        VARCHAR
+   ,IN  p_debug           BOOLEAN DEFAULT FALSE
+)
+RETURNS INTEGER
+VOLATILE
+AS $BODY$ 
+DECLARE
+   rec topology.getfaceedges_returntype;
+   ary_edges   BIGINT[];
+   
+BEGIN
+
+   IF ARRAY_LENGTH(p_edge_candidates,1) = 1
+   THEN
+      RETURN p_edge_candidates[1];
+      
+   END IF;
+   
+   -- Edges come back in clockwise order
+   FOR rec IN SELECT * FROM topology.GetNodeEdges(p_topology,p_node_id)
+   LOOP
+      ary_edges := ARRAY_APPEND(ary_edges,ABS(rec.edge));
+   
+   END LOOP;
+   
+   IF p_debug
+   THEN
+      RAISE WARNING 'node % interior %',p_node_id,p_interior;
+      RAISE WARNING 'node edges % ',ary_edges;
+   
+   END IF;
+
+   IF p_interior = 'L'
+   THEN
+      <<outer>>
+      FOR i IN ARRAY_LOWER(ary_edges,1) .. ARRAY_UPPER(ary_edges,1)
+      LOOP
+         <<inner>>
+         FOR j IN ARRAY_LOWER(p_edge_candidates,1) .. ARRAY_UPPER(p_edge_candidates,1)
+         LOOP
+            IF p_debug
+            THEN
+               RAISE WARNING 'checking % = % ',p_edge_candidates[j],ary_edges[i];
+            
+            END IF;
+   
+            IF p_edge_candidates[j] = ary_edges[i]
+            THEN
+               RETURN j;
+               
+            END IF;
+            
+         END LOOP inner;
+         
+      END LOOP outer;      
+   
+   ELSIF p_interior = 'R'
+   THEN
+      <<outer>>
+      FOR i IN REVERSE ARRAY_UPPER(ary_edges,1) .. ARRAY_LOWER(ary_edges,1)
+      LOOP
+         <<inner>>
+         FOR j IN ARRAY_LOWER(p_edge_candidates,1) .. ARRAY_UPPER(p_edge_candidates,1)
+         LOOP
+            IF p_debug
+            THEN
+               RAISE WARNING 'checking % = % ',p_edge_candidates[j],ary_edges[i];
+            
+            END IF;
+            
+            IF p_edge_candidates[j] = ary_edges[i]
+            THEN
+               RETURN j;
+            
+            END IF;
+                     
+         END LOOP inner;
+
+      END LOOP outer;
+   
+   ELSE
+      RAISE EXCEPTION 'err';
+      
+   END IF;
+
+   RAISE EXCEPTION 'err';
+   
+END;
+$BODY$
+LANGUAGE plpgsql;
+
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_engine.edgescheck';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$--******************************--
 ----- functions/edges2rings.sql 
 
 DO $$DECLARE 
@@ -2096,30 +2220,36 @@ BEGIN
    IF a IS NOT NULL THEN EXECUTE FORMAT('DROP FUNCTION IF EXISTS %s',a);END IF;END IF;
 END$$;
 
-CREATE OR REPLACE FUNCTION cipsrv_engine.edges2rings()
+CREATE OR REPLACE FUNCTION cipsrv_engine.edges2rings(
+    IN  p_topology VARCHAR
+   ,IN  p_debug    BOOLEAN DEFAULT FALSE
+)
 RETURNS BOOLEAN
 VOLATILE
 AS $BODY$ 
 DECLARE
-   int_edge_id        INTEGER;
-   ary_edge_id        INTEGER[];
+   int_edge_id        BIGINT;
+   ary_edge_id        BIGINT[];
    ary_interior_side  VARCHAR(1)[];
-   ary_start_node_id  INTEGER[];
-   ary_end_node_id    INTEGER[];
-   ary_shape          GEOMETRY[];
+   ary_start_node_id  BIGINT[];
+   ary_end_node_id    BIGINT[];
+   ary_node_edges     BIGINT[];
+   ary_shape          public.GEOMETRY[];
    int_touch_count    INTEGER;
    
    str_snake_interior VARCHAR(1);
-   int_snake_start_id INTEGER;
-   int_snake_end_id   INTEGER;
-   sdo_snake_shape    GEOMETRY;
-   ary_snake_body     INTEGER[];
+   int_snake_start_id BIGINT;
+   int_snake_end_id   BIGINT;
+   sdo_snake_shape    public.GEOMETRY;
+   ary_snake_body     BIGINT[];
    
    boo_forwards       BOOLEAN;
    boo_backwards      BOOLEAN;
    boo_ccw            BOOLEAN;
    str_ring_type      VARCHAR(1);
    int_sanity         INTEGER;
+   
+   int_best_choice    BIGINT;
    
 BEGIN
 
@@ -2144,12 +2274,24 @@ BEGIN
    FROM
    tmp_delineation_edges a
    ORDER BY
-   a.touch_count ASC
+   RANDOM()
    LIMIT 1;
       
    IF int_edge_id IS NULL
    THEN  
+      IF p_debug
+      THEN
+         RAISE WARNING ' no additional edges found ';
+         
+      END IF;      
+      
       RETURN FALSE;
+      
+   END IF;
+   
+   IF p_debug
+   THEN
+      RAISE WARNING ' seed edge % start node % end node % interior %',int_edge_id,int_snake_start_id,int_snake_end_id,str_snake_interior;
       
    END IF;
 
@@ -2164,12 +2306,13 @@ BEGIN
    
    WHILE boo_forwards AND boo_backwards
    LOOP
+      /* FORWARDS */
       SELECT
-       array_agg(a.edge_id)
-      ,array_agg(a.interior_side)
-      ,array_agg(a.start_node_id)
-      ,array_agg(a.end_node_id)
-      ,array_agg(a.shape)
+       ARRAY_AGG(a.edge_id)
+      ,ARRAY_AGG(a.interior_side)
+      ,ARRAY_AGG(a.start_node_id)
+      ,ARRAY_AGG(a.end_node_id)
+      ,ARRAY_AGG(a.shape)
       INTO
        ary_edge_id
       ,ary_interior_side
@@ -2211,7 +2354,7 @@ BEGIN
           THEN
             aa.shape
           ELSE
-            ST_Reverse(aa.shape)
+            public.ST_REVERSE(aa.shape)
           END AS shape
          FROM
          tmp_delineation_edges aa
@@ -2222,23 +2365,56 @@ BEGIN
          AND aa.edge_id <> ALL(ary_snake_body)            
       ) a;
       
-      IF array_length(ary_edge_id,1) = 1
+      IF p_debug
+      THEN
+         RAISE WARNING 'searching forwards %',ary_edge_id;
+         
+      END IF;
+      
+      IF ARRAY_LENGTH(ary_edge_id,1) = 1
       THEN
          int_snake_end_id := ary_end_node_id[1];
-         sdo_snake_shape  := ST_MakeLine(sdo_snake_shape,ary_shape[1]);
-         ary_snake_body   := array_append(ary_snake_body,ary_edge_id[1]);
+         sdo_snake_shape  := public.ST_MAKELINE(sdo_snake_shape,ary_shape[1]);
+         ary_snake_body   := ARRAY_APPEND(ary_snake_body,ary_edge_id[1]);
+         
+         IF p_debug
+         THEN
+            RAISE WARNING ' forwards edge % at node % interior %',ary_edge_id[1],int_snake_end_id,ary_interior_side[1];
+         
+         END IF;
 
+      ELSIF ARRAY_LENGTH(ary_edge_id,1) > 1
+      THEN
+         int_best_choice := cipsrv_engine.edgescheck(
+             p_node_id         := int_snake_end_id
+            ,p_edge_candidates := ary_edge_id
+            ,p_interior        := str_snake_interior
+            ,p_topology        := p_topology
+            ,p_debug           := p_debug
+         );
+         
+         int_snake_end_id := ary_end_node_id[int_best_choice];
+         sdo_snake_shape  := public.ST_MAKELINE(sdo_snake_shape,ary_shape[int_best_choice]);
+         ary_snake_body   := ARRAY_APPEND(ary_snake_body,ary_edge_id[int_best_choice]);
+         
+         IF p_debug
+         THEN
+            RAISE WARNING ' forwards edge % at node % interior %',ary_edge_id[int_best_choice],int_snake_end_id,ary_interior_side[int_best_choice];
+         
+         END IF;
+      
       ELSE
          boo_forwards := FALSE;
       
       END IF;
       
+      /* BACKWARDS */
       SELECT
-       array_agg(a.edge_id)
-      ,array_agg(a.interior_side)
-      ,array_agg(a.start_node_id)
-      ,array_agg(a.end_node_id)
-      ,array_agg(a.shape)
+       ARRAY_AGG(a.edge_id)
+      ,ARRAY_AGG(a.interior_side)
+      ,ARRAY_AGG(a.start_node_id)
+      ,ARRAY_AGG(a.end_node_id)
+      ,ARRAY_AGG(a.shape)
       INTO
        ary_edge_id
       ,ary_interior_side
@@ -2280,7 +2456,7 @@ BEGIN
           THEN
             aa.shape
           ELSE
-            ST_Reverse(aa.shape)
+            public.ST_REVERSE(aa.shape)
           END AS shape
          FROM
          tmp_delineation_edges aa
@@ -2291,12 +2467,44 @@ BEGIN
          AND aa.edge_id <> ALL(ary_snake_body)            
       ) a;
       
-      IF array_length(ary_edge_id,1) = 1
+      IF p_debug
+      THEN
+         RAISE WARNING 'searching backwards %',ary_edge_id;
+         
+      END IF;
+      
+      IF ARRAY_LENGTH(ary_edge_id,1) = 1
       THEN
          int_snake_start_id := ary_start_node_id[1];
-         sdo_snake_shape    := ST_MakeLine(ary_shape[1],sdo_snake_shape);
-         ary_snake_body     := array_append(ary_snake_body,ary_edge_id[1]);
-
+         sdo_snake_shape    := public.ST_MAKELINE(ary_shape[1],sdo_snake_shape);
+         ary_snake_body     := ARRAY_APPEND(ary_snake_body,ary_edge_id[1]);
+         
+         IF p_debug
+         THEN
+            RAISE WARNING ' backwards edge % at node % interior %',ary_edge_id[1],int_snake_start_id,ary_interior_side[1];
+         
+         END IF;
+         
+      ELSIF ARRAY_LENGTH(ary_edge_id,1) > 1
+      THEN
+         int_best_choice := cipsrv_engine.edgescheck(
+             p_node_id         := int_snake_start_id
+            ,p_edge_candidates := ary_edge_id
+            ,p_interior        := str_snake_interior
+            ,p_topology        := p_topology
+            ,p_debug           := p_debug
+         );
+         
+         int_snake_start_id := ary_start_node_id[int_best_choice];
+         sdo_snake_shape    := public.ST_MAKELINE(ary_shape[int_best_choice],sdo_snake_shape);
+         ary_snake_body     := ARRAY_APPEND(ary_snake_body,ary_edge_id[int_best_choice]);
+         
+         IF p_debug
+         THEN
+            RAISE WARNING ' backwards edge % at node % interior %',ary_edge_id[int_best_choice],int_snake_start_id,ary_interior_side[int_best_choice];
+         
+         END IF;
+      
       ELSE
          boo_backwards := FALSE;
       
@@ -2316,8 +2524,14 @@ BEGIN
    -- Test for completed ring
    -----------------------------------------------------------------------------
    IF int_snake_start_id = int_snake_end_id
-   THEN
-      boo_ccw := ST_IsPolygonCCW(ST_MakePolygon(sdo_snake_shape));
+   THEN      
+      IF p_debug
+      THEN
+         RAISE WARNING ' ring complete';
+         
+      END IF;
+      
+      boo_ccw := public.ST_ISPOLYGONCCW(public.ST_MAKEPOLYGON(sdo_snake_shape));
       
       IF boo_ccw AND str_snake_interior = 'L'
       OR NOT boo_ccw AND str_snake_interior = 'R'
@@ -2346,6 +2560,12 @@ BEGIN
    -- Scrunch the edges
    -----------------------------------------------------------------------------
    ELSE
+      IF p_debug
+      THEN
+         RAISE WARNING ' ring not complete';
+         
+      END IF;
+      
       DELETE FROM tmp_delineation_edges
       WHERE edge_id = ANY(ary_snake_body);
       
@@ -2373,11 +2593,22 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_engine.edges2rings
-OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_engine.edges2rings
-TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_engine.edges2rings';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$
 
 --******************************--
 ----- functions/fdr_upstream_norecursion.sql 
@@ -5597,21 +5828,21 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_engine.remove_holes(
-    IN  p_input          GEOMETRY
+    IN  p_input          public.GEOMETRY
    ,IN  p_threshold_sqkm NUMERIC DEFAULT NULL
-) RETURNS GEOMETRY
+) RETURNS public.GEOMETRY
 IMMUTABLE
 AS
 $BODY$ 
 DECLARE
-   sdo_results   GEOMETRY;
-   ary_testing   GEOMETRY[];
-   ary_clean     GEOMETRY[];
+   sdo_results   public.GEOMETRY;
+   ary_testing   public.GEOMETRY[];
+   ary_clean     public.GEOMETRY[];
    int_counter   INTEGER;
    int_counter2  INTEGER;
-   outer_ring    GEOMETRY;
-   inner_rings   GEOMETRY[];
-   inner_ring    GEOMETRY;
+   outer_ring    public.GEOMETRY;
+   inner_rings   public.GEOMETRY[];
+   inner_ring    public.GEOMETRY;
    num_ring_size NUMERIC;
    int_cnt_ring  INTEGER;
    
@@ -5621,14 +5852,14 @@ BEGIN
    -- Step 10
    -- Short circuit if not polygon or polygon only has a single outer ring
    ----------------------------------------------------------------------------
-   IF p_input IS NULL OR ST_ISEMPTY(p_input)
+   IF p_input IS NULL OR public.ST_ISEMPTY(p_input)
    THEN
       RETURN NULL;
       
    END IF;   
    
-   IF GEOMETRYTYPE(p_input) NOT IN ('POLYGON','MULTIPOLYGON')
-   OR ST_NRINGS(p_input) = 1
+   IF public.GEOMETRYTYPE(p_input) NOT IN ('POLYGON','MULTIPOLYGON')
+   OR public.ST_NRINGS(p_input) = 1
    THEN
       RETURN p_input;
       
@@ -5649,16 +5880,16 @@ BEGIN
          aa.shape
          FROM (
             SELECT
-            ST_MAKEPOLYGON(aaa.shape) AS shape
+            public.ST_MAKEPOLYGON(aaa.shape) AS shape
             FROM (
                SELECT
-               ST_EXTERIORRING(aaaa.geom) AS shape
+               public.ST_EXTERIORRING(aaaa.geom) AS shape
                FROM
-               ST_DUMP(p_input) aaaa
+               public.ST_DUMP(p_input) aaaa
             ) aaa
          ) aa
          ORDER BY
-         ST_AREA(aa.shape) DESC
+         public.ST_AREA(aa.shape) DESC
       ) a;
    
    ----------------------------------------------------------------------------
@@ -5682,7 +5913,7 @@ BEGIN
       int_counter := 2;
       FOR i IN 2 .. ARRAY_LENGTH(ary_testing,1)
       LOOP
-         IF NOT ST_WITHIN(ary_testing[i],ary_clean[1])
+         IF NOT public.ST_WITHIN(ary_testing[i],ary_clean[1])
          THEN
             ary_clean[int_counter] := ary_testing[i];
             int_counter := int_counter + 1;
@@ -5707,11 +5938,11 @@ BEGIN
             SELECT
             aaa.geom AS shape
             FROM
-            ST_DUMP(p_input) aaa
+            public.ST_DUMP(p_input) aaa
          ) aa
          ORDER BY
-         ST_AREA(
-            ST_MAKEPOLYGON(ST_EXTERIORRING(aa.shape))
+         public.ST_AREA(
+            public.ST_MAKEPOLYGON(public.ST_EXTERIORRING(aa.shape))
          ) DESC
       ) a;
 
@@ -5722,21 +5953,21 @@ BEGIN
       int_counter := 1;
       FOR i IN 1 .. ARRAY_LENGTH(ary_testing,1)
       LOOP
-         int_cnt_ring := ST_NUMINTERIORRINGS(ary_testing[i]);
+         int_cnt_ring := public.ST_NUMINTERIORRINGS(ary_testing[i]);
          
          IF int_cnt_ring = 0
          THEN
             ary_clean[int_counter] := ary_testing[i];
             
          ELSE
-            outer_ring   := ST_EXTERIORRING(ary_testing[i]);
-            inner_rings  := ARRAY[]::GEOMETRY[];
+            outer_ring   := public.ST_EXTERIORRING(ary_testing[i]);
+            inner_rings  := ARRAY[]::public.GEOMETRY[];
          
             int_counter2 := 1;
             FOR j IN 1 .. int_cnt_ring
             LOOP
-               inner_ring := ST_INTERIORRINGN(ary_testing[i],j);
-               num_ring_size := ST_AREA(ST_TRANSFORM(ST_MAKEPOLYGON(inner_ring),4326)::GEOGRAPHY)::NUMERIC / 1000000;
+               inner_ring := public.ST_INTERIORRINGN(ary_testing[i],j);
+               num_ring_size := public.ST_AREA(public.ST_TRANSFORM(public.ST_MAKEPOLYGON(inner_ring),4326)::public.GEOGRAPHY)::NUMERIC / 1000000;
                
                IF num_ring_size > p_threshold_sqkm
                THEN
@@ -5749,10 +5980,10 @@ BEGIN
             
             IF ARRAY_LENGTH(inner_rings,1) = 0
             THEN
-               ary_clean[int_counter] := ST_MAKEPOLYGON(outer_ring);
+               ary_clean[int_counter] := public.ST_MAKEPOLYGON(outer_ring);
                
             ELSE
-               ary_clean[int_counter] := ST_MAKEPOLYGON(outer_ring,inner_rings);
+               ary_clean[int_counter] := public.ST_MAKEPOLYGON(outer_ring,inner_rings);
             
             END IF;
          
@@ -5768,7 +5999,7 @@ BEGIN
    -- Step 40
    -- Rebuild into geometry
    ----------------------------------------------------------------------------
-   sdo_results := ST_COLLECT(ary_clean);
+   sdo_results := public.ST_COLLECT(ary_clean);
    
    RETURN sdo_results;
 

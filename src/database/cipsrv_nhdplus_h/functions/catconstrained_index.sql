@@ -36,8 +36,6 @@ DECLARE
    rec_candidate           cipsrv_nhdplus_h.snapflowline;
    int_nhdplusid           BIGINT;
    boo_issink              BOOLEAN;
-   boo_isocean             BOOLEAN;
-   boo_isalaskan           BOOLEAN;
    str_source_table        VARCHAR;
    str_srid                VARCHAR;
    str_sql                 VARCHAR;
@@ -106,45 +104,20 @@ BEGIN
       int_nhdplusid := p_known_catchment_nhdplusid;
       
    ELSE
-      IF int_raster_srid = 5070
-      THEN
-         str_source_table := 'cipsrv_nhdplus_h.catchment_5070';
-
-      ELSIF int_raster_srid = 3338
-      THEN
-         str_source_table := 'cipsrv_nhdplus_h.catchment_3338';
-         
-      ELSIF int_raster_srid = 26904
-      THEN
-         str_source_table := 'cipsrv_nhdplus_h.catchment_26904';
-         
-      ELSIF int_raster_srid = 32161
-      THEN
-         str_source_table := 'cipsrv_nhdplus_h.catchment_32161';
-         
-      ELSIF int_raster_srid = 32655
-      THEN
-         str_source_table := 'cipsrv_nhdplus_h.catchment_32655';
-         
-      ELSIF int_raster_srid = 32702
-      THEN
-         str_source_table := 'cipsrv_nhdplus_h.catchment_32702';
-         
-      ELSE
-         RAISE EXCEPTION 'err';
-      
-      END IF;
-      
       str_sql := '
          SELECT
           a.nhdplusid
-         ,a.issink
-         ,a.isocean
-         ,a.isalaskan
+         ,CASE 
+          WHEN a.sourcefc IN (''Sink'',''NHDPlusSink'')
+          THEN 
+            TRUE
+          ELSE
+            FALSE
+          END AS issink
          FROM
-         ' || str_source_table || ' a
+         cipsrv_nhdplus_h.nhdpluscatchment_' || int_raster_srid::VARCHAR || ' a
          WHERE
-         public.ST_INTERSECTS(
+         public.ST_Intersects(
              a.shape
             ,$1
          )
@@ -155,8 +128,6 @@ BEGIN
       INTO 
        int_nhdplusid
       ,boo_issink
-      ,boo_isocean
-      ,boo_isalaskan
       USING
       sdo_input;
    
@@ -175,23 +146,8 @@ BEGIN
    END IF;
    
    IF boo_issink
-   OR boo_isocean
-   OR boo_isalaskan
    THEN
-      IF boo_issink
-      THEN
-         out_status_message := 'sink catchment without flowline';
-      
-      ELSIF boo_isocean
-      THEN
-         out_status_message := 'ocean catchment without flowline';
-      
-      ELSIF boo_isalaskan
-      THEN
-         out_status_message := 'alaskan catchment without flowline';
-      
-      END IF;
-      
+      out_status_message := 'sink catchment without flowline';
       out_return_code    := -3;
       out_nhdplusid      := int_nhdplusid;
       RETURN;
@@ -202,32 +158,6 @@ BEGIN
    -- Step 60
    -- Pull the matching flowline
    --------------------------------------------------------------------------
-   IF int_raster_srid = 5070
-   THEN
-      str_source_table := 'cipsrv_nhdplus_h.nhdflowline_5070';
-
-   ELSIF int_raster_srid = 3338
-   THEN
-      str_source_table := 'cipsrv_nhdplus_h.nhdflowline_3338';
-   
-   ELSIF int_raster_srid = 26904
-   THEN
-      str_source_table := 'cipsrv_nhdplus_h.nhdflowline_26904';
-      
-   ELSIF int_raster_srid = 32161
-   THEN
-      str_source_table := 'cipsrv_nhdplus_h.nhdflowline_32161';
-      
-   ELSIF int_raster_srid = 32655
-   THEN
-      str_source_table := 'cipsrv_nhdplus_h.nhdflowline_32655';
-      
-   ELSIF int_raster_srid = 32702
-   THEN
-      str_source_table := 'cipsrv_nhdplus_h.nhdflowline_32702';
-   
-   END IF;
-   
    str_sql := '
       SELECT 
        a.permanent_identifier
@@ -299,7 +229,7 @@ BEGIN
              ,public.ST_TRANSFORM($2,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
-         ' || str_source_table || ' aa
+         cipsrv_nhdplus_h.nhdflowline_' || int_raster_srid::VARCHAR || ' aa
          WHERE
          aa.nhdplusid = $3
       ) a

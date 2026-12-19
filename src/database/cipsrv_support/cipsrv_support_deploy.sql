@@ -312,9 +312,9 @@ CREATE OR REPLACE FUNCTION cipsrv_support.determine_states(
 STABLE
 AS $BODY$
 DECLARE
-   c_gitrelease    CONSTANT VARCHAR(255) := 'v1.5.5';
-   c_gitcommit     CONSTANT VARCHAR(255) := '36acee1c9fe3d96598dea1e8ab4dbe3fcd065f61';
-   c_gitcommitdate CONSTANT VARCHAR(255) := 'Sun May 10 18:48:57 2026 -0400';
+   c_gitrelease    CONSTANT VARCHAR(255) := 'v1.5.5-5-g098104d';
+   c_gitcommit     CONSTANT VARCHAR(255) := '098104d39ea705b999c402b4f4caf1d565d83588';
+   c_gitcommitdate CONSTANT VARCHAR(255) := 'Sat Dec 19 11:55:27 2026 -0500';
    c_gitcommitauth CONSTANT VARCHAR(255) := 'Paul Dziemiela';
 
    rec                RECORD;
@@ -512,9 +512,9 @@ CREATE OR REPLACE FUNCTION cipsrv_support.clip_by_state(
 STABLE
 AS $BODY$
 DECLARE
-   c_gitrelease    CONSTANT VARCHAR(255) := 'v1.5.5';
-   c_gitcommit     CONSTANT VARCHAR(255) := '36acee1c9fe3d96598dea1e8ab4dbe3fcd065f61';
-   c_gitcommitdate CONSTANT VARCHAR(255) := 'Sun May 10 18:48:57 2026 -0400';
+   c_gitrelease    CONSTANT VARCHAR(255) := 'v1.5.5-5-g098104d';
+   c_gitcommit     CONSTANT VARCHAR(255) := '098104d39ea705b999c402b4f4caf1d565d83588';
+   c_gitcommitdate CONSTANT VARCHAR(255) := 'Sat Dec 19 11:55:27 2026 -0500';
    c_gitcommitauth CONSTANT VARCHAR(255) := 'Paul Dziemiela';
    
    rec                RECORD;
@@ -660,9 +660,9 @@ CREATE OR REPLACE FUNCTION cipsrv_support.clip_by_tribe(
 STABLE
 AS $BODY$
 DECLARE
-   c_gitrelease    CONSTANT VARCHAR(255) := 'v1.5.5';
-   c_gitcommit     CONSTANT VARCHAR(255) := '36acee1c9fe3d96598dea1e8ab4dbe3fcd065f61';
-   c_gitcommitdate CONSTANT VARCHAR(255) := 'Sun May 10 18:48:57 2026 -0400';
+   c_gitrelease    CONSTANT VARCHAR(255) := 'v1.5.5-5-g098104d';
+   c_gitcommit     CONSTANT VARCHAR(255) := '098104d39ea705b999c402b4f4caf1d565d83588';
+   c_gitcommitdate CONSTANT VARCHAR(255) := 'Sat Dec 19 11:55:27 2026 -0500';
    c_gitcommitauth CONSTANT VARCHAR(255) := 'Paul Dziemiela';
    
    rec                        RECORD;
@@ -1080,9 +1080,9 @@ CREATE OR REPLACE FUNCTION cipsrv_support.geometry_clip(
 STABLE
 AS $BODY$
 DECLARE
-   c_gitrelease    CONSTANT VARCHAR(255) := 'v1.5.5';
-   c_gitcommit     CONSTANT VARCHAR(255) := '36acee1c9fe3d96598dea1e8ab4dbe3fcd065f61';
-   c_gitcommitdate CONSTANT VARCHAR(255) := 'Sun May 10 18:48:57 2026 -0400';
+   c_gitrelease    CONSTANT VARCHAR(255) := 'v1.5.5-5-g098104d';
+   c_gitcommit     CONSTANT VARCHAR(255) := '098104d39ea705b999c402b4f4caf1d565d83588';
+   c_gitcommitdate CONSTANT VARCHAR(255) := 'Sat Dec 19 11:55:27 2026 -0500';
    c_gitcommitauth CONSTANT VARCHAR(255) := 'Paul Dziemiela';
    
    rec                RECORD;

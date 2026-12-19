@@ -610,7 +610,7 @@ WITH cat AS (
     FROM
     cipsrv_nhdplus_m.networknhdflowline aa
     WHERE 
-    EXISTS (SELECT 1 FROM cipsrv_epageofab_m.catchment_fabric bb WHERE bb.nhdplusid = aa.nhdplusid)
+    EXISTS (SELECT 1 FROM cipsrv_nhdplus_m.nhdpluscatchment bb WHERE bb.nhdplusid = aa.nhdplusid)
 )
 ,nocat AS (
    SELECT
@@ -621,7 +621,7 @@ WITH cat AS (
    FROM
    cipsrv_nhdplus_m.networknhdflowline cc
    WHERE 
-   NOT EXISTS (SELECT 1 FROM cipsrv_epageofab_m.catchment_fabric dd WHERE dd.nhdplusid = cc.nhdplusid)
+   NOT EXISTS (SELECT 1 FROM cipsrv_nhdplus_m.nhdpluscatchment dd WHERE dd.nhdplusid = cc.nhdplusid)
 ) 
 SELECT
  NEXTVAL('cipsrv_nhdplus_m.nhdplusflowlinevaa_catnodes_seq') AS objectid

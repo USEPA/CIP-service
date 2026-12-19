@@ -109,7 +109,7 @@ END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.generic_common_mbr(
    IN  p_input  VARCHAR
-) RETURNS GEOMETRY 
+) RETURNS public.GEOMETRY 
 IMMUTABLE
 AS
 $BODY$ 
@@ -125,27 +125,27 @@ BEGIN
    'NM','NV','NY','OH','OK','OR','PA','RI','SC','SD',
    'TN','TX','UT','VA','VT','WA','WI','WV','WY')
    THEN
-      RETURN public.ST_PolygonFromText('POLYGON((-128.0 20.2,-64.0 20.2,-64.0 52.0,-128.0 52.0,-128.0 20.2))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_POLYGONFROMTEXT('POLYGON((-128.0 20.2,-64.0 20.2,-64.0 52.0,-128.0 52.0,-128.0 20.2))',4326)::public.GEOGRAPHY;
       
    ELSIF str_input IN ('3338','AK','ALASKA')
    THEN
-      RETURN public.ST_MPolyFromText('MULTIPOLYGON(((-180 48,-128 48,-128 90,-180 90,-180 48)),((168 48,180 48,180 90,168 90,168 48)))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_MPOLYFROMTEXT('MULTIPOLYGON(((-180 48,-128 48,-128 90,-180 90,-180 48)),((168 48,180 48,180 90,168 90,168 48)))',4326)::public.GEOGRAPHY;
       
    ELSIF str_input IN ('26904','HI','HAWAII')
    THEN
-      RETURN public.ST_PolygonFromText('POLYGON((-180.0 10.0,-146.0 10.0,-146.0 35.0,-180.0 35.0,-180.0 10.0))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_POLYGONFROMTEXT('POLYGON((-180.0 10.0,-146.0 10.0,-146.0 35.0,-180.0 35.0,-180.0 10.0))',4326)::public.GEOGRAPHY;
       
    ELSIF str_input IN ('32161','PR','VI','PR/VI','PRVI')
    THEN
-      RETURN public.ST_PolygonFromText('POLYGON((-69.0 16.0,-63.0 16.0,-63.0 20.0,-69.0 20.0,-69.0 16.0))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_POLYGONFROMTEXT('POLYGON((-69.0 16.0,-63.0 16.0,-63.0 20.0,-69.0 20.0,-69.0 16.0))',4326)::public.GEOGRAPHY;
    
    ELSIF str_input IN ('32655','GUMP','GUAM','MP','GU')
    THEN
-      RETURN public.ST_PolyFromText('POLYGON((136.0 8.0,154.0 8.0,154.0 25.0,136.0 25.0,136.0 8.0))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_POLYFROMTEXT('POLYGON((136.0 8.0,154.0 8.0,154.0 25.0,136.0 25.0,136.0 8.0))',4326)::public.GEOGRAPHY;
          
    ELSIF str_input IN ('32702','SAMOA','AS')
    THEN
-      RETURN public.ST_PolyFromText('POLYGON((-178.0 -20.0, -163.0 -20.0, -163.0 -5.0, -178.0 -5.0, -178.0 -20.0))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_POLYFROMTEXT('POLYGON((-178.0 -20.0, -163.0 -20.0, -163.0 -5.0, -178.0 -5.0, -178.0 -20.0))',4326)::public.GEOGRAPHY;
         
    ELSE
       RAISE EXCEPTION 'unknown generic mbr code';
@@ -188,7 +188,7 @@ EXCEPTION
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.determine_grid_srid(
-    IN  p_geometry          GEOMETRY
+    IN  p_geometry          public.GEOMETRY
    ,IN  p_known_region      VARCHAR
    ,OUT out_srid            INTEGER
    ,OUT out_grid_size       NUMERIC
@@ -315,7 +315,7 @@ EXCEPTION
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.determine_grid_srid_f(
-    IN  p_geometry          GEOMETRY
+    IN  p_geometry          public.GEOMETRY
    ,IN  p_known_region      VARCHAR DEFAULT NULL
 ) RETURNS INTEGER
 STABLE
@@ -368,7 +368,7 @@ EXCEPTION
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.snap_to_common_grid(
-    IN  p_geometry          GEOMETRY
+    IN  p_geometry          public.GEOMETRY
    ,IN  p_known_region      VARCHAR
    ,IN  p_grid_size         NUMERIC
 ) RETURNS GEOMETRY
@@ -485,7 +485,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.query_generic_common_mbr(
-   IN  p_input  GEOMETRY
+   IN  p_input  public.GEOMETRY
 ) RETURNS VARCHAR
 IMMUTABLE
 AS
@@ -501,47 +501,47 @@ BEGIN
       
    END IF;
    
-   sdo_point := public.ST_Transform(
-       public.ST_PointOnSurface(p_input)
+   sdo_point := public.ST_TRANSFORM(
+       public.ST_POINTONSURFACE(p_input)
       ,4326
    )::public.GEOGRAPHY;
    
-   IF public.ST_Intersects(
+   IF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_h.generic_common_mbr('CONUS')
    )
    THEN
       RETURN 'CONUS';
       
-   ELSIF public.ST_Intersects(
+   ELSIF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_h.generic_common_mbr('HI')
    )
    THEN
       RETURN 'HI';
       
-   ELSIF public.ST_Intersects(
+   ELSIF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_h.generic_common_mbr('PRVI')
    )
    THEN
       RETURN 'PRVI';
       
-   ELSIF public.ST_Intersects(
+   ELSIF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_h.generic_common_mbr('AK')
    )
    THEN
       RETURN 'AK';
       
-   ELSIF public.ST_Intersects(
+   ELSIF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_h.generic_common_mbr('GUMP')
    )
    THEN
       RETURN 'GUMP';
       
-   ELSIF public.ST_Intersects(
+   ELSIF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_h.generic_common_mbr('SAMOA')
    )
@@ -610,7 +610,7 @@ WITH cat AS (
     FROM
     cipsrv_nhdplus_h.networknhdflowline aa
     WHERE 
-    EXISTS (SELECT 1 FROM cipsrv_epageofab_h.catchment_fabric bb WHERE bb.nhdplusid = aa.nhdplusid)
+    EXISTS (SELECT 1 FROM cipsrv_nhdplus_h.nhdpluscatchment bb WHERE bb.nhdplusid = aa.nhdplusid)
 )
 ,nocat AS (
    SELECT
@@ -621,7 +621,7 @@ WITH cat AS (
    FROM
    cipsrv_nhdplus_h.networknhdflowline cc
    WHERE 
-   NOT EXISTS (SELECT 1 FROM cipsrv_epageofab_h.catchment_fabric dd WHERE dd.nhdplusid = cc.nhdplusid)
+   NOT EXISTS (SELECT 1 FROM cipsrv_nhdplus_h.nhdpluscatchment dd WHERE dd.nhdplusid = cc.nhdplusid)
 ) 
 SELECT
  NEXTVAL('cipsrv_nhdplus_h.nhdplusflowlinevaa_catnodes_seq') AS objectid
@@ -4280,6 +4280,7 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.delineate(
    ,IN  p_return_flowline_details        BOOLEAN
    ,IN  p_return_flowline_geometry       BOOLEAN
    ,IN  p_known_region                   VARCHAR DEFAULT NULL
+   ,IN  p_debug                          BOOLEAN DEFAULT FALSE
    
    ,OUT out_aggregation_used             VARCHAR
    ,OUT out_start_nhdplusid              BIGINT
@@ -4305,10 +4306,10 @@ DECLARE
    int_counter                     INTEGER;
    int_check                       INTEGER;
    int_catchments                  INTEGER;
-   sdo_splitpoint                  GEOMETRY;
-   sdo_split_catchment             GEOMETRY;
-   sdo_topo_output                 GEOMETRY;
-   sdo_output                      GEOMETRY;
+   sdo_splitpoint                  public.GEOMETRY;
+   sdo_split_catchment             public.GEOMETRY;
+   sdo_topo_output                 public.GEOMETRY;
+   sdo_output                      public.GEOMETRY;
    num_area                        NUMERIC;
    str_aggregation_engine          VARCHAR := UPPER(p_aggregation_engine);
    boo_aggregation_flag            BOOLEAN;
@@ -4322,6 +4323,7 @@ DECLARE
    boo_force_no_cache              BOOLEAN;
    boo_cached_watershed            BOOLEAN;
    int_temp                        INTEGER;
+   str_sql                         TEXT;
 
 BEGIN
 
@@ -4714,16 +4716,16 @@ BEGIN
       );
 
       sdo_split_catchment := cipsrv_nhdplus_h.split_catchment(
-          p_split_point  := ST_Transform(sdo_splitpoint,out_grid_srid)
+          p_split_point  := public.ST_TRANSFORM(sdo_splitpoint,out_grid_srid)
          ,p_nhdplusid    := out_start_nhdplusid
          ,p_known_region := out_grid_srid::VARCHAR
       );
-      --RAISE WARNING '% %',int_catchments, st_astext(st_transform(st_collect(sdo_splitpoint,NULL),4269));
+      --RAISE WARNING '% %',int_catchments,public.ST_ASTEXT(public.ST_TRANSFORM(public.ST_COLLECT(sdo_splitpoint,NULL),4269));
       
       IF sdo_split_catchment IS NULL
       THEN
          out_flowline_count := 0;
-         out_return_code := -702;
+         out_return_code    := -702;
          out_status_message := 'Catchment split process failed';
          
          RETURN;
@@ -4742,67 +4744,21 @@ BEGIN
          a.nhdplusid  = out_start_nhdplusid;
          
       ELSE
-         IF out_grid_srid = 5070
-         THEN
+         str_sql := '
             UPDATE tmp_catchments a
             SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_5070  = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
+             shape       = public.ST_TRANSFORM($1,4269)
+            ,shape_' || out_grid_srid::VARCHAR || '  = $2
+            ,areasqkm    = ROUND(public.ST_AREA($3)::NUMERIC * 0.000001,5)
             WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 3338
-         THEN
-            UPDATE tmp_catchments a
-            SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_3338  = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 26904
-         THEN
-            UPDATE tmp_catchments a
-            SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_26904 = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32161
-         THEN
-            UPDATE tmp_catchments a
-            SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_32161 = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32655
-         THEN
-            UPDATE tmp_catchments a
-            SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_32655 = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32702
-         THEN
-            UPDATE tmp_catchments a
-            SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_32702 = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         END IF;
+            a.nhdplusid = $4         
+         ';
+         EXECUTE str_sql
+         USING 
+          sdo_split_catchment
+         ,sdo_split_catchment
+         ,sdo_split_catchment
+         ,out_start_nhdplusid;         
 
       END IF;
       
@@ -4818,9 +4774,17 @@ BEGIN
    THEN
       IF boo_topology_flag
       THEN
+         IF p_debug
+         THEN
+            RAISE WARNING 'topo branching %',boo_topology_flag;
+            
+         END IF;
+         
          rec := cipsrv_nhdplus_h.load_topo_catchment(
              p_grid_srid       := out_grid_srid
             ,p_catchment_count := int_catchments
+            ,p_reference_id    := p_start_nhdplusid
+            ,p_debug           := p_debug
          );
          out_return_code     := rec.out_return_code;
          out_status_message  := rec.out_status_message;
@@ -4836,19 +4800,19 @@ BEGIN
          IF boo_split_initial_catchment
          THEN
             SELECT
-            ST_Union(ST_SnaptoGrid(a.geom,0.05))
+            public.ST_UNION(public.ST_SNAPTOGRID(a.geom,0.05))
             INTO sdo_topo_output
             FROM (
                SELECT 
-               (ST_Dump(
-                  ST_Collect(sdo_topo_output,ST_Buffer(sdo_split_catchment,0.01))
+               (public.ST_DUMP(
+                  public.ST_COLLECT(sdo_topo_output,public.ST_BUFFER(sdo_split_catchment,0.01))
                )).*
             ) a;      
             
             UPDATE tmp_catchments a
             SET
-             shape    = ST_Transform(sdo_topo_output,4269)
-            ,areasqkm = ROUND(ST_Area(sdo_topo_output)::NUMERIC * 0.000001,5)
+             shape    = public.ST_TRANSFORM(sdo_topo_output,4269)
+            ,areasqkm = ROUND(public.ST_AREA(sdo_topo_output)::NUMERIC * 0.000001,5)
             WHERE
             a.nhdplusid  = -9999999;
 
@@ -4880,55 +4844,14 @@ BEGIN
    AND NOT boo_zero_length_delin
    AND boo_aggregation_flag
    THEN
-      IF out_grid_srid = 5070
-      THEN
+      str_sql := '
          UPDATE tmp_catchments a
          SET
-         shape = ST_Transform(shape_5070,4269)
+         shape = public.ST_TRANSFORM(shape_' || out_grid_srid::VARCHAR || ',4269)
          WHERE
-         a.sourcefc <> 'AGGR';
-         
-      ELSIF out_grid_srid = 3338
-      THEN
-         UPDATE tmp_catchments a
-         SET
-         shape = ST_Transform(shape_3338,4269)
-         WHERE
-         a.sourcefc <> 'AGGR';
-         
-      ELSIF out_grid_srid = 26904
-      THEN
-         UPDATE tmp_catchments a
-         SET
-         shape = ST_Transform(shape_26904,4269)
-         WHERE
-         a.sourcefc <> 'AGGR';
-         
-      ELSIF out_grid_srid = 32161
-      THEN
-         UPDATE tmp_catchments a
-         SET
-         shape = ST_Transform(shape_32161,4269)
-         WHERE
-         a.sourcefc <> 'AGGR';
-         
-      ELSIF out_grid_srid = 32655
-      THEN
-         UPDATE tmp_catchments a
-         SET
-         shape = ST_Transform(shape_32655,4269)
-         WHERE
-         a.sourcefc <> 'AGGR';
-         
-      ELSIF out_grid_srid = 32702
-      THEN
-         UPDATE tmp_catchments a
-         SET
-         shape = ST_Transform(shape_32702,4269)
-         WHERE
-         a.sourcefc <> 'AGGR';
-         
-      END IF;
+         a.sourcefc <> ''AGGR'';
+      ';
+      EXECUTE str_sql;
    
    END IF;
    
@@ -5035,7 +4958,7 @@ BEGIN
          );
 
          sdo_split_catchment := cipsrv_nhdplus_h.split_catchment(
-             p_split_point  := ST_Transform(sdo_splitpoint,out_grid_srid)
+             p_split_point  := public.ST_TRANSFORM(sdo_splitpoint,out_grid_srid)
             ,p_nhdplusid    := out_start_nhdplusid
             ,p_known_region := out_grid_srid::VARCHAR
          );
@@ -5051,11 +4974,11 @@ BEGIN
          END IF;
          
          num_area := ROUND(
-             ST_Area(ST_Transform(sdo_split_catchment,4326)::GEOGRAPHY)::NUMERIC * 0.000001
+             public.ST_AREA(public.ST_TRANSFORM(sdo_split_catchment,4326)::GEOGRAPHY)::NUMERIC * 0.000001
             ,5
          );
          
-         sdo_output := ST_Transform(sdo_split_catchment,4269);
+         sdo_output := public.ST_TRANSFORM(sdo_split_catchment,4269);
          
          INSERT INTO tmp_catchments(
              nhdplusid
@@ -5070,8 +4993,7 @@ BEGIN
          );
   
       ELSE
-         IF out_grid_srid = 5070
-         THEN
+         str_sql := '
             INSERT INTO tmp_catchments(
                 nhdplusid
                ,sourcefc
@@ -5080,106 +5002,17 @@ BEGIN
             )
             SELECT
              a.nhdplusid
-            ,'AGGR'
+            ,''AGGR''
             ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
+            ,public.ST_TRANSFORM(a.shape,4269)
             FROM
-            cipsrv_nhdplus_h.catchment_5070_full a
+            cipsrv_nhdplus_h.nhdpluscatchment_' || out_grid_srid::VARCHAR || ' a
             WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 3338
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,sourcefc
-               ,areasqkm
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,'AGGR'
-            ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
-            FROM
-            cipsrv_nhdplus_h.catchment_3338_full a
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 26904
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,sourcefc
-               ,areasqkm
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,'AGGR'
-            ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
-            FROM
-            cipsrv_nhdplus_h.catchment_26904_full a
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32161
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,sourcefc
-               ,areasqkm
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,'AGGR'
-            ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
-            FROM
-            cipsrv_nhdplus_h.catchment_32161_full a
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32655
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,sourcefc
-               ,areasqkm
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,'AGGR'
-            ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
-            FROM
-            cipsrv_nhdplus_h.catchment_32655_full a
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32702
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,sourcefc
-               ,areasqkm
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,'AGGR'
-            ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
-            FROM
-            cipsrv_nhdplus_h.catchment_32702_full a
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         END IF;
-         
+            a.nhdplusid = $1         
+         ';
+         EXECUTE str_sql 
+         USING out_start_nhdplusid;
+          
       END IF;
       
       out_aggregation_used := 'NONE';
@@ -5200,7 +5033,7 @@ BEGIN
       
       UPDATE tmp_catchments a
       SET
-      areasqkm = ROUND(ST_Area(ST_Transform(a.shape,4326)::GEOGRAPHY)::NUMERIC * 0.000001,5)
+      areasqkm = ROUND(public.ST_AREA(public.ST_TRANSFORM(a.shape,4326)::GEOGRAPHY)::NUMERIC * 0.000001,5)
       WHERE
       a.sourcefc = 'AGGR';
 
@@ -5255,10 +5088,11 @@ VOLATILE
 AS $BODY$
 DECLARE
    int_inserted INTEGER;
+   str_sql      TEXT;
    
 BEGIN
    
-   out_return_code := 0;
+   out_return_code      := 0;
    out_records_inserted := 0;
    
    ----------------------------------------------------------------------------
@@ -5267,8 +5101,7 @@ BEGIN
    ---------------------------------------------------------------------------- 
    IF NOT p_aggregation_flag
    THEN
-      IF p_srid = 5070
-      THEN      
+      str_sql := '
          INSERT INTO tmp_catchments(
              nhdplusid
             ,areasqkm
@@ -5279,572 +5112,113 @@ BEGIN
           b.nhdplusid
          ,b.areasqkm
          ,a.hydroseq
-         ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(b.shape,4269) ELSE NULL::GEOMETRY END AS shape
+         ,CASE WHEN $1 THEN public.ST_TRANSFORM(b.shape,4269) ELSE NULL::GEOMETRY END AS shape
          FROM
          tmp_navigation_results a
          JOIN
-         cipsrv_nhdplus_h.catchment_5070_full b
+         cipsrv_nhdplus_h.nhdpluscatchment_' || p_srid::VARCHAR || ' b
          ON
-         b.nhdplusid = a.nhdplusid;
-
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(a.shape,4269) ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_5070_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
-
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-         
-      ELSIF p_srid = 3338
-      THEN      
-         INSERT INTO tmp_catchments(
-             nhdplusid
-            ,areasqkm
-            ,hydroseq
-            ,shape
-         )
-         SELECT
-          b.nhdplusid
-         ,b.areasqkm
-         ,a.hydroseq
-         ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(b.shape,4269) ELSE NULL::GEOMETRY END AS shape
-         FROM
-         tmp_navigation_results a
-         JOIN
-         cipsrv_nhdplus_h.catchment_3338_full b
-         ON
-         b.nhdplusid = a.nhdplusid;
-
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(a.shape,4269) ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_3338_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
-
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-         
-      ELSIF p_srid = 26904
-      THEN      
-         INSERT INTO tmp_catchments(
-             nhdplusid
-            ,areasqkm
-            ,hydroseq
-            ,shape
-         )
-         SELECT
-          b.nhdplusid
-         ,b.areasqkm
-         ,a.hydroseq
-         ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(b.shape,4269) ELSE NULL::GEOMETRY END AS shape
-         FROM
-         tmp_navigation_results a
-         JOIN
-         cipsrv_nhdplus_h.catchment_26904_full b
-         ON
-         b.nhdplusid = a.nhdplusid;
-
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(a.shape,4269) ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_26904_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
-
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-         
-      ELSIF p_srid = 32161
-      THEN      
-         INSERT INTO tmp_catchments(
-             nhdplusid
-            ,areasqkm
-            ,hydroseq
-            ,shape
-         )
-         SELECT
-          b.nhdplusid
-         ,b.areasqkm
-         ,a.hydroseq
-         ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(b.shape,4269) ELSE NULL::GEOMETRY END AS shape
-         FROM
-         tmp_navigation_results a
-         JOIN
-         cipsrv_nhdplus_h.catchment_32161_full b
-         ON
-         b.nhdplusid = a.nhdplusid;
-
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(a.shape,4269) ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_32161_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
-
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-         
-      ELSIF p_srid = 32655
-      THEN      
-         INSERT INTO tmp_catchments(
-             nhdplusid
-            ,areasqkm
-            ,hydroseq
-            ,shape
-         )
-         SELECT
-          b.nhdplusid
-         ,b.areasqkm
-         ,a.hydroseq
-         ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(b.shape,4269) ELSE NULL::GEOMETRY END AS shape
-         FROM
-         tmp_navigation_results a
-         JOIN
-         cipsrv_nhdplus_h.catchment_32655_full b
-         ON
-         b.nhdplusid = a.nhdplusid;
-
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(a.shape,4269) ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_32655_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
-
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-         
-      ELSIF p_srid = 32702
-      THEN      
-         INSERT INTO tmp_catchments(
-             nhdplusid
-            ,areasqkm
-            ,hydroseq
-            ,shape
-         )
-         SELECT
-          b.nhdplusid
-         ,b.areasqkm
-         ,a.hydroseq
-         ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(b.shape,4269) ELSE NULL::GEOMETRY END AS shape
-         FROM
-         tmp_navigation_results a
-         JOIN
-         cipsrv_nhdplus_h.catchment_32702_full b
-         ON
-         b.nhdplusid = a.nhdplusid;
-
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN p_return_delineation_geometry THEN ST_Transform(a.shape,4269) ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_32702_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
-
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-         
-      ELSE
-         RAISE EXCEPTION 'err';
-         
-      END IF;
+         b.nhdplusid = a.nhdplusid
+      ';
       
+      EXECUTE str_sql
+      USING p_return_delineation_geometry;
+      
+      GET DIAGNOSTICS int_inserted = ROW_COUNT;
+      out_records_inserted := out_records_inserted + int_inserted;
+      
+      IF array_length(p_extra_catchments,1) > 0
+      THEN
+         str_sql := '
+            INSERT INTO tmp_catchments(
+                nhdplusid
+               ,areasqkm
+               ,hydroseq
+               ,shape
+            )
+            SELECT
+             a.nhdplusid
+            ,a.areasqkm
+            ,0
+            ,CASE WHEN $1 THEN ST_Transform(a.shape,4269) ELSE NULL::GEOMETRY END AS shape
+            FROM
+            cipsrv_nhdplus_h.nhdpluscatchment_' || p_srid::VARCHAR || ' a
+            WHERE
+            a.nhdplusid = ANY($2)
+            ON CONFLICT DO NOTHING
+         ';
+
+         EXECUTE str_sql
+         USING
+          p_return_delineation_geometry
+         ,p_extra_catchments;
+         
+         GET DIAGNOSTICS int_inserted = ROW_COUNT;
+         out_records_inserted := out_records_inserted + int_inserted;
+
+      END IF;
+
    -----------------------------------------------------------------------------
    -- Step 20
    -- Load the temp table based on the grid locality value
    -----------------------------------------------------------------------------
    ELSE
-      IF p_srid = 5070
-      THEN
+      str_sql := '
          INSERT INTO tmp_catchments(
              nhdplusid
             ,areasqkm
             ,hydroseq
-            ,shape_5070
+            ,shape_' || p_srid::VARCHAR || '
          )
          SELECT
           b.nhdplusid
          ,b.areasqkm
          ,a.hydroseq
-         ,CASE WHEN NOT p_return_topology_results THEN b.shape ELSE NULL::GEOMETRY END AS shape
+         ,CASE WHEN NOT $1 THEN b.shape ELSE NULL::GEOMETRY END AS shape
          FROM
          tmp_navigation_results a
          JOIN
-         cipsrv_nhdplus_h.catchment_5070_full b
+         cipsrv_nhdplus_h.nhdpluscatchment_' || p_srid::VARCHAR || ' b
          ON
-         b.nhdplusid = a.nhdplusid;
+         b.nhdplusid = a.nhdplusid
+      ';
 
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape_5070
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN NOT p_return_topology_results THEN a.shape ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_5070_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
-
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
+      EXECUTE str_sql
+      USING p_return_topology_results;
       
-      ELSIF p_srid = 3338
+      GET DIAGNOSTICS int_inserted = ROW_COUNT;
+      out_records_inserted := out_records_inserted + int_inserted;
+         
+      IF array_length(p_extra_catchments,1) > 0
       THEN
-         INSERT INTO tmp_catchments(
-             nhdplusid
-            ,areasqkm
-            ,hydroseq
-            ,shape_3338
-         )
-         SELECT
-          b.nhdplusid
-         ,b.areasqkm
-         ,a.hydroseq
-         ,CASE WHEN NOT p_return_topology_results THEN b.shape ELSE NULL::GEOMETRY END AS shape
-         FROM
-         tmp_navigation_results a
-         JOIN
-         cipsrv_nhdplus_h.catchment_3338_full b
-         ON
-         b.nhdplusid = a.nhdplusid;
-
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
+         str_sql := '
             INSERT INTO tmp_catchments(
                 nhdplusid
                ,areasqkm
                ,hydroseq
-               ,shape_3338
+               ,shape_' || p_srid::VARCHAR || '
             )
             SELECT
              a.nhdplusid
             ,a.areasqkm
             ,0
-            ,CASE WHEN NOT p_return_topology_results THEN a.shape ELSE NULL::GEOMETRY END AS shape
+            ,CASE WHEN NOT $1 THEN a.shape ELSE NULL::GEOMETRY END AS shape
             FROM
-            cipsrv_nhdplus_h.catchment_3338_full a
+            cipsrv_nhdplus_h.nhdpluscatchment_' || p_srid::VARCHAR || ' a
             WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
+            a.nhdplusid = ANY($2)
+            ON CONFLICT DO NOTHING
+         ';
 
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-      
-      ELSIF p_srid = 26904
-      THEN
-         INSERT INTO tmp_catchments(
-             nhdplusid
-            ,areasqkm
-            ,hydroseq
-            ,shape_26904
-         )
-         SELECT
-          b.nhdplusid
-         ,b.areasqkm
-         ,a.hydroseq
-         ,CASE WHEN NOT p_return_topology_results THEN b.shape ELSE NULL::GEOMETRY END AS shape
-         FROM
-         tmp_navigation_results a
-         JOIN
-         cipsrv_nhdplus_h.catchment_26904_full b
-         ON
-         b.nhdplusid = a.nhdplusid;
-
+         EXECUTE str_sql
+         USING 
+          p_return_topology_results
+         ,p_extra_catchments;
+         
          GET DIAGNOSTICS int_inserted = ROW_COUNT;
          out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape_26904
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN NOT p_return_topology_results THEN a.shape ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_26904_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
 
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-      
-      ELSIF p_srid = 32161
-      THEN
-         INSERT INTO tmp_catchments(
-             nhdplusid
-            ,areasqkm
-            ,hydroseq
-            ,shape_32161
-         )
-         SELECT
-          b.nhdplusid
-         ,b.areasqkm
-         ,a.hydroseq
-         ,CASE WHEN NOT p_return_topology_results THEN b.shape ELSE NULL::GEOMETRY END AS shape
-         FROM
-         tmp_navigation_results a
-         JOIN
-         cipsrv_nhdplus_h.catchment_32161_full b
-         ON
-         b.nhdplusid = a.nhdplusid;
-
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape_32161
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN NOT p_return_topology_results THEN a.shape ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_32161_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
-
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-      
-      ELSIF p_srid = 32655
-      THEN
-         INSERT INTO tmp_catchments(
-             nhdplusid
-            ,areasqkm
-            ,hydroseq
-            ,shape_32655
-         )
-         SELECT
-          b.nhdplusid
-         ,b.areasqkm
-         ,a.hydroseq
-         ,CASE WHEN NOT p_return_topology_results THEN b.shape ELSE NULL::GEOMETRY END AS shape
-         FROM
-         tmp_navigation_results a
-         JOIN
-         cipsrv_nhdplus_h.catchment_32655_full b
-         ON
-         b.nhdplusid = a.nhdplusid;
-
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape_32655
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN NOT p_return_topology_results THEN a.shape ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_32655_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
-
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-      
-      ELSIF p_srid = 32702
-      THEN
-         INSERT INTO tmp_catchments(
-             nhdplusid
-            ,areasqkm
-            ,hydroseq
-            ,shape_32702
-         )
-         SELECT
-          b.nhdplusid
-         ,b.areasqkm
-         ,a.hydroseq
-         ,CASE WHEN NOT p_return_topology_results THEN b.shape ELSE NULL::GEOMETRY END AS shape
-         FROM
-         tmp_navigation_results a
-         JOIN
-         cipsrv_nhdplus_h.catchment_32702_full b
-         ON
-         b.nhdplusid = a.nhdplusid;
-
-         GET DIAGNOSTICS int_inserted = ROW_COUNT;
-         out_records_inserted := out_records_inserted + int_inserted;
-         
-         IF array_length(p_extra_catchments,1) > 0
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,areasqkm
-               ,hydroseq
-               ,shape_32702
-            )
-            SELECT
-             a.nhdplusid
-            ,a.areasqkm
-            ,0
-            ,CASE WHEN NOT p_return_topology_results THEN a.shape ELSE NULL::GEOMETRY END AS shape
-            FROM
-            cipsrv_nhdplus_h.catchment_32702_full a
-            WHERE
-            a.nhdplusid = ANY(p_extra_catchments)
-            ON CONFLICT DO NOTHING;
-
-            GET DIAGNOSTICS int_inserted = ROW_COUNT;
-            out_records_inserted := out_records_inserted + int_inserted;
-
-         END IF;
-      
-      ELSE
-         RAISE EXCEPTION 'err';
-         
-      END IF;   
+      END IF;  
    
    END IF;
 
@@ -5865,21 +5239,22 @@ END;
 $BODY$ 
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.delineation_preprocessing(
-    BOOLEAN
-   ,INTEGER
-   ,BOOLEAN
-   ,BOOLEAN
-   ,BIGINT[]
-) OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.delineation_preprocessing(
-    BOOLEAN
-   ,INTEGER
-   ,BOOLEAN
-   ,BOOLEAN
-   ,BIGINT[]
-) TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.delineation_preprocessing';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
 --******************************--
 ----- functions/distance_index.sql 
@@ -6310,7 +5685,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.distance_index_simple(
-    IN  p_point                     GEOMETRY
+    IN  p_point                     public.GEOMETRY
    ,IN  p_fcode_allow               INTEGER[]
    ,IN  p_fcode_deny                INTEGER[]
    ,IN  p_distance_max_distkm       NUMERIC
@@ -6332,7 +5707,7 @@ DECLARE
    boo_limit_innetwork     BOOLEAN  := p_limit_innetwork;
    boo_limit_navigable     BOOLEAN  := p_limit_navigable;
    int_raster_srid         INTEGER;
-   sdo_input               GEOMETRY;
+   sdo_input               public.GEOMETRY;
    rec_flowline            RECORD;
    int_counter             INTEGER;
    boo_check_fcode_allow   BOOLEAN := FALSE;
@@ -6346,8 +5721,8 @@ BEGIN
    --------------------------------------------------------------------------
    out_return_code := 0;
    
-   IF p_point IS NULL OR ST_IsEmpty(p_point) 
-   OR ST_GeometryType(p_point) <> 'ST_Point'
+   IF p_point IS NULL OR public.ST_ISEMPTY(p_point) 
+   OR public.ST_GEOMETRYTYPE(p_point) <> 'ST_Point'
    THEN
       out_return_code    := -99;
       out_status_message := 'Input must be point geometry.';
@@ -6363,14 +5738,14 @@ BEGIN
    END IF;
    
    IF p_fcode_allow IS NOT NULL
-   AND array_length(p_fcode_allow,1) > 0
+   AND ARRAY_LENGTH(p_fcode_allow,1) > 0
    THEN
       boo_check_fcode_allow := TRUE;
    
    END IF;
    
    IF p_fcode_deny IS NOT NULL
-   AND array_length(p_fcode_deny,1) > 0
+   AND ARRAY_LENGTH(p_fcode_deny,1) > 0
    THEN
       boo_check_fcode_deny := TRUE;
    
@@ -6410,12 +5785,12 @@ BEGIN
    -- Step 30
    -- Project input point if required
    --------------------------------------------------------------------------
-   IF ST_SRID(p_point) = int_raster_srid
+   IF public.ST_SRID(p_point) = int_raster_srid
    THEN
       sdo_input := p_point;
       
    ELSE
-      sdo_input := ST_Transform(p_point,int_raster_srid);
+      sdo_input := public.ST_TRANSFORM(p_point,int_raster_srid);
       
    END IF;
 
@@ -6432,9 +5807,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_h.nhdflowline_5070 aa
@@ -6474,9 +5849,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_h.nhdflowline_3338 aa
@@ -6516,9 +5891,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_h.nhdflowline_26904 aa
@@ -6558,9 +5933,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_h.nhdflowline_32161 aa
@@ -6600,9 +5975,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_h.nhdflowline_32655 aa
@@ -6642,9 +6017,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_h.nhdflowline_32702 aa
@@ -6714,25 +6089,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.distance_index_simple(
-    GEOMETRY
-   ,INTEGER[]
-   ,INTEGER[]
-   ,NUMERIC
-   ,BOOLEAN
-   ,BOOLEAN
-   ,VARCHAR
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.distance_index_simple';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.distance_index_simple(
-    GEOMETRY
-   ,INTEGER[]
-   ,INTEGER[]
-   ,NUMERIC
-   ,BOOLEAN
-   ,BOOLEAN
-   ,VARCHAR
-) TO PUBLIC;
 --******************************--
 ----- functions/fetch_grids_by_geometry.sql 
 
@@ -6748,14 +6121,14 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.fetch_grids_by_geometry(
-    IN  p_FDR_input                 GEOMETRY
-   ,IN  p_FAC_input                 GEOMETRY
+    IN  p_FDR_input                 public.GEOMETRY
+   ,IN  p_FAC_input                 public.GEOMETRY
    ,IN  p_known_region              VARCHAR DEFAULT NULL
    ,IN  p_FDR_nodata                NUMERIC DEFAULT NULL
    ,IN  p_FAC_nodata                NUMERIC DEFAULT NULL
    ,IN  p_crop                      BOOLEAN DEFAULT TRUE
-   ,OUT out_FDR                     RASTER
-   ,OUT out_FAC                     RASTER
+   ,OUT out_FDR                     public.RASTER
+   ,OUT out_FAC                     public.RASTER
    ,OUT out_return_code             INTEGER
    ,OUT out_status_message          VARCHAR
 )
@@ -6766,11 +6139,12 @@ DECLARE
    rec                RECORD;
    int_raster_srid    INTEGER;
    int_original_srid  INTEGER;
-   sdo_test_input     GEOMETRY;
-   sdo_fdr_selector   GEOMETRY := p_FDR_input;
-   sdo_fac_selector   GEOMETRY := p_FAC_input;
+   sdo_test_input     public.GEOMETRY;
+   sdo_fdr_selector   public.GEOMETRY := p_FDR_input;
+   sdo_fac_selector   public.GEOMETRY := p_FAC_input;
    int_fdr_nodata     INTEGER  := p_FDR_nodata;
    int_fac_nodata     INTEGER  := p_FAC_nodata;
+   str_sql            TEXT;
   
 BEGIN
 
@@ -6798,14 +6172,14 @@ BEGIN
    END IF;
   
    IF  sdo_fdr_selector IS NOT NULL
-   AND ST_GeometryType(sdo_fdr_selector) NOT IN ('ST_Polygon','ST_MultiPolygon')
+   AND public.ST_GEOMETRYTYPE(sdo_fdr_selector) NOT IN ('ST_Polygon','ST_MultiPolygon')
    THEN
       RAISE EXCEPTION 'fdr geometry selector must be polygon';
      
    END IF;
   
    IF  sdo_fac_selector IS NOT NULL
-   AND ST_GeometryType(sdo_fac_selector) NOT IN ('ST_Polygon','ST_MultiPolygon')
+   AND public.ST_GEOMETRYTYPE(sdo_fac_selector) NOT IN ('ST_Polygon','ST_MultiPolygon')
    THEN
       RAISE EXCEPTION 'fac geometry selector must be polygon';
      
@@ -6851,19 +6225,19 @@ BEGIN
    -- Step 30
    -- Project initial point
    --------------------------------------------------------------------------
-   int_original_srid := ST_Srid(sdo_test_input);
+   int_original_srid := public.ST_SRID(sdo_test_input);
 
    IF  int_original_srid <> int_raster_srid
    THEN
       IF sdo_fdr_selector IS NOT NULL
       THEN
-         sdo_fdr_selector := ST_Transform(sdo_fdr_selector,int_raster_srid);
+         sdo_fdr_selector := public.ST_TRANSFORM(sdo_fdr_selector,int_raster_srid);
      
       END IF;
      
       IF sdo_fac_selector IS NOT NULL
       THEN
-         sdo_fac_selector := ST_Transform(sdo_fac_selector,int_raster_srid);
+         sdo_fac_selector := public.ST_TRANSFORM(sdo_fac_selector,int_raster_srid);
      
       END IF;
      
@@ -6875,103 +6249,29 @@ BEGIN
    --------------------------------------------------------------------------
    IF sdo_fdr_selector IS NOT NULL
    THEN
-      IF int_raster_srid = 5070
-      THEN
+      str_sql := '
          SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fdr_selector
-            ,p_FDR_nodata
-            ,p_crop
+         public.ST_CLIP(
+             public.ST_UNION(a.rast)
+            ,$1
+            ,$2
+            ,$3
          )
-         INTO out_FDR
          FROM
-         cipsrv_nhdplusgrid_h.fdr_5070_rdt a
+         cipsrv_nhdplusgrid_h.fdr_' || int_raster_srid::VARCHAR || '_rdt a
          WHERE
-         ST_INTERSECTS(a.rast,sdo_fdr_selector);
-
-      ELSIF int_raster_srid = 3338
-      THEN
-         SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fdr_selector
-            ,p_FDR_nodata
-            ,p_crop
-         )
-         INTO out_FDR
-         FROM
-         cipsrv_nhdplusgrid_h.fdr_3338_rdt a
-         WHERE
-         ST_INTERSECTS(a.rast,sdo_fdr_selector);
-
-      ELSIF int_raster_srid = 26904
-      THEN
-         SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fdr_selector
-            ,p_FDR_nodata
-            ,p_crop
-         )
-         INTO out_FDR
-         FROM
-         cipsrv_nhdplusgrid_h.fdr_26904_rdt a
-         WHERE
-         ST_INTERSECTS(a.rast,sdo_fdr_selector);
-
-      ELSIF int_raster_srid = 32161
-      THEN
-         SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fdr_selector
-            ,p_FDR_nodata
-            ,p_crop
-         )
-         INTO out_FDR
-         FROM
-         cipsrv_nhdplusgrid_h.fdr_32161_rdt a
-         WHERE
-         ST_INTERSECTS(a.rast,sdo_fdr_selector);
-
-      ELSIF int_raster_srid = 32655
-      THEN
-         SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fdr_selector
-            ,p_FDR_nodata
-            ,p_crop
-         )
-         INTO out_FDR
-         FROM
-         cipsrv_nhdplusgrid_h.fdr_32655_rdt a
-         WHERE
-         ST_INTERSECTS(a.rast,sdo_fdr_selector);
-
-      ELSIF int_raster_srid = 32702
-      THEN
-         SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fdr_selector
-            ,p_FDR_nodata
-            ,p_crop
-         )
-         INTO out_FDR
-         FROM
-         cipsrv_nhdplusgrid_h.fdr_32702_rdt a
-         WHERE
-         ST_INTERSECTS(a.rast,sdo_fdr_selector);
-
-      ELSE
-         RAISE EXCEPTION 'err';
-        
-      END IF;
+         public.ST_INTERSECTS(a.rast,$4)      
+      ';
+      EXECUTE str_sql 
+      INTO out_FDR
+      USING
+       sdo_fdr_selector
+      ,p_FDR_nodata
+      ,p_crop
+      ,sdo_fdr_selector;
   
    END IF;
-   --RAISE WARNING 'fdr % % % %',int_raster_srid,ST_SRID(out_FDR),ST_SummaryStats(out_FDR),ST_ASEWKT(ST_MinConvexHull(out_FDR));
+   --RAISE WARNING 'fdr % % % %',int_raster_srid,public.ST_SRID(out_FDR),public.ST_SUMMARYSTATS(out_FDR),public.ST_ASEWKT(public.ST_MINCONVEXHULL(out_FDR));
    
    --------------------------------------------------------------------------
    -- Step 50
@@ -6979,103 +6279,29 @@ BEGIN
    --------------------------------------------------------------------------
    IF sdo_fac_selector IS NOT NULL
    THEN
-      IF int_raster_srid = 5070
-      THEN
+      str_sql := '
          SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fac_selector
-            ,p_FAC_nodata
-            ,p_crop
+         public.ST_CLIP(
+             public.ST_UNION(a.rast)
+            ,$1
+            ,$2
+            ,$3
          )
-         INTO out_FAC
          FROM
-         cipsrv_nhdplusgrid_h.fac_5070_rdt a
+         cipsrv_nhdplusgrid_h.fac_' || int_raster_srid::VARCHAR || '_rdt a
          WHERE
-         ST_INTERSECTS(a.rast,sdo_fac_selector);
-
-      ELSIF int_raster_srid = 3338
-      THEN
-         SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fac_selector
-            ,p_FAC_nodata
-            ,p_crop
-         )
-         INTO out_FAC
-         FROM
-         cipsrv_nhdplusgrid_h.fac_3338_rdt a
-         WHERE
-         ST_INTERSECTS(a.rast,sdo_fac_selector);
-
-      ELSIF int_raster_srid = 26904
-      THEN
-         SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fac_selector
-            ,p_FAC_nodata
-            ,p_crop
-         )
-         INTO out_FAC
-         FROM
-         cipsrv_nhdplusgrid_h.fac_26904_rdt a
-         WHERE
-         ST_INTERSECTS(a.rast,sdo_fac_selector);
-
-      ELSIF int_raster_srid = 32161
-      THEN
-         SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fac_selector
-            ,p_FAC_nodata
-            ,p_crop
-         )
-         INTO out_FAC
-         FROM
-         cipsrv_nhdplusgrid_h.fac_32161_rdt a
-         WHERE
-         ST_INTERSECTS(a.rast,sdo_fac_selector);
-
-      ELSIF int_raster_srid = 32655
-      THEN
-         SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fac_selector
-            ,p_FAC_nodata
-            ,p_crop
-         )
-         INTO out_FAC
-         FROM
-         cipsrv_nhdplusgrid_h.fac_32655_rdt a
-         WHERE
-         ST_INTERSECTS(a.rast,sdo_fac_selector);
-
-      ELSIF int_raster_srid = 32702
-      THEN
-         SELECT
-         ST_Clip(
-             ST_Union(a.rast)
-            ,sdo_fac_selector
-            ,p_FAC_nodata
-            ,p_crop
-         )
-         INTO out_FAC
-         FROM
-         cipsrv_nhdplusgrid_h.fac_32702_rdt a
-         WHERE
-         ST_INTERSECTS(a.rast,sdo_fac_selector);
-
-      ELSE
-         RAISE EXCEPTION 'err';
-        
-      END IF;
+         public.ST_INTERSECTS(a.rast,$4);
+      ';
+      EXECUTE str_sql 
+      INTO out_FAC
+      USING
+       sdo_fac_selector
+      ,p_FAC_nodata
+      ,p_crop
+      ,sdo_fac_selector;
   
    END IF;
-   --RAISE WARNING 'fac % % % %',int_raster_srid,ST_SRID(out_FAC),ST_SummaryStats(out_FAC),ST_ASEWKT(ST_MinConvexHull(out_FAC));
+   --RAISE WARNING 'fac % % % %',int_raster_srid,public.ST_SRID(out_FAC),public.ST_SUMMARYSTATS(out_FAC),public.ST_ASEWKT(public.ST_MINCONVEXHULL(out_FAC));
    
 END;
 $BODY$
@@ -7635,7 +6861,7 @@ DECLARE
    str_direction      VARCHAR(5) := UPPER(p_direction);
    num_difference     NUMERIC;
    num_end_of_line    NUMERIC := 0.0001;
-   sdo_point          GEOMETRY;
+   sdo_point          public.GEOMETRY;
    
 BEGIN
 
@@ -8509,7 +7735,7 @@ BEGIN
       
    ELSE
       SELECT 
-      ST_StartPoint(a.shape)
+      public.ST_STARTPOINT(a.shape)
       INTO
       sdo_point
       FROM 
@@ -8576,14 +7802,16 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.fdr_flowaccumulation(
-    p_area_of_interest        IN  GEOMETRY
+    p_area_of_interest        IN  public.GEOMETRY
    ,p_default_weight          IN  INTEGER DEFAULT 1
    ,p_known_region            IN  VARCHAR DEFAULT NULL
-   ,out_flow_accumulation     OUT RASTER
+   ,p_debug                   IN  BOOLEAN DEFAULT FALSE
+   ,p_debug_identifier        IN  VARCHAR DEFAULT NULL
+   ,out_flow_accumulation     OUT public.RASTER
    ,out_max_accumulation      OUT INTEGER
    ,out_max_accumulation_x    OUT INTEGER
    ,out_max_accumulation_y    OUT INTEGER
-   ,out_max_accumulation_pt   OUT GEOMETRY
+   ,out_max_accumulation_pt   OUT public.GEOMETRY
    ,out_raster_srid           OUT INTEGER
    ,out_cell_size_m           OUT NUMERIC
    ,out_return_code           OUT INTEGER
@@ -8599,7 +7827,7 @@ DECLARE
    int_default_weight  INTEGER := p_default_weight;
    int_columns         INTEGER;
    int_rows            INTEGER;
-   rast_fdr            RASTER;
+   rast_fdr            public.RASTER;
    int_depth           INTEGER;
    int_nidp_value      INTEGER;
    int_fdr_value       INTEGER;
@@ -8613,7 +7841,7 @@ DECLARE
    mat_fdr             INTEGER[][];
    mat_nidp            INTEGER[][];
    mat_accum           INTEGER[][];
-   sdo_aoi             GEOMETRY;
+   sdo_aoi             public.GEOMETRY;
 
 BEGIN
 
@@ -8669,7 +7897,13 @@ BEGIN
       sdo_aoi := p_area_of_interest;
       
    ELSE
-      sdo_aoi := ST_Transform(p_area_of_interest,out_raster_srid);
+      sdo_aoi := public.ST_TRANSFORM(p_area_of_interest,out_raster_srid);
+      
+   END IF;
+   
+   IF p_debug
+   THEN
+      RAISE WARNING 'debug id %',p_debug_identifier;
       
    END IF;
    
@@ -8682,7 +7916,7 @@ BEGIN
       ,p_crop            := TRUE
    );
    rast_fdr := rec.out_FDR;
-   
+
    IF rast_fdr IS NULL
    THEN
       RAISE WARNING 'area of interest does not intersect grid %',out_raster_srid;
@@ -8696,8 +7930,14 @@ BEGIN
    -- Step 40
    -- Create the nidp and results rasters
    ----------------------------------------------------------------------------
-   int_columns := public.ST_Width(rast_fdr);
-   int_rows    := public.ST_Height(rast_fdr);
+   int_columns := public.ST_WIDTH(rast_fdr);
+   int_rows    := public.ST_HEIGHT(rast_fdr);
+   
+   IF p_debug
+   THEN
+      RAISE WARNING 'initial raster is % cols by % rows for % bytes',int_columns,int_rows,PG_COLUMN_SIZE(rast_fdr);
+   
+   END IF;
    
    IF int_columns IS NULL
    OR int_rows    IS NULL
@@ -8708,9 +7948,15 @@ BEGIN
    
    END IF;
 
-   out_flow_accumulation := public.ST_MakeEmptyRaster(
+   out_flow_accumulation := public.ST_MAKEEMPTYRASTER(
       rast := rast_fdr
    );
+   
+   IF p_debug
+   THEN
+      RAISE WARNING 'raw out flow accum raster is % cols by % rows for % bytes',public.ST_WIDTH(out_flow_accumulation),public.ST_HEIGHT(out_flow_accumulation),PG_COLUMN_SIZE(out_flow_accumulation);
+   
+   END IF;
 
    out_flow_accumulation := public.ST_AddBand(
        rast         := out_flow_accumulation
@@ -8719,28 +7965,40 @@ BEGIN
       ,initialvalue := -2
       ,nodataval    := -1
    );
+   
+   IF p_debug
+   THEN
+      RAISE WARNING 'seeded out flow accum raster is % cols by % rows for % bytes',public.ST_WIDTH(out_flow_accumulation),public.ST_HEIGHT(out_flow_accumulation),PG_COLUMN_SIZE(out_flow_accumulation);
+   
+   END IF;
 
    ----------------------------------------------------------------------------
    -- Step 50
    -- Generate the nidp raster set and carve original nodata into output raster
    ----------------------------------------------------------------------------
-   mat_fdr  := public.ST_DumpValues(
+   mat_fdr  := public.ST_DUMPVALUES(
        rast    := rast_fdr
       ,nband   := 1
       ,exclude_nodata_value := FALSE
    );
 
-   mat_nidp := public.ST_DumpValues(
+   mat_nidp := public.ST_DUMPVALUES(
        rast    := out_flow_accumulation
       ,nband   := 1
       ,exclude_nodata_value := FALSE
    );
 
-   mat_accum := public.ST_DumpValues(
+   mat_accum := public.ST_DUMPVALUES(
        rast    := out_flow_accumulation
       ,nband   := 1
       ,exclude_nodata_value := FALSE
    );
+
+   IF p_debug
+   THEN
+      RAISE WARNING 'initial mat_accum array is % cols by % rows for % bytes',ARRAY_LENGTH(mat_accum,2),ARRAY_LENGTH(mat_accum,1),PG_COLUMN_SIZE(mat_accum);
+   
+   END IF;
 
    FOR i IN 1 .. int_columns
    LOOP
@@ -8969,6 +8227,7 @@ BEGIN
 
                --++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
                IF int_nidp_value > 1
+               OR mat_fdr[int_working_y][int_working_x] = 255
                THEN
                   --RAISE WARNING 'intersection found at %, %',int_working_x,int_working_y;
                   boo_continue := FALSE;
@@ -8988,18 +8247,103 @@ BEGIN
       END LOOP;
 
    END LOOP;
+   
+   mat_fdr  := NULL;
+   mat_nidp := NULL;
 
    ----------------------------------------------------------------------------
    -- Step 60
    -- Return the matrix as raster
    ----------------------------------------------------------------------------
+   IF p_debug
+   THEN
+      RAISE WARNING 'pass 1 size % cols by % rows for % bytes',ARRAY_LENGTH((mat_accum)[:][1:2000],2),ARRAY_LENGTH((mat_accum)[:][1:2000],1),PG_COLUMN_SIZE((mat_accum)[:][1:2000]);
+         
+   END IF;
+   
    out_flow_accumulation := public.ST_SETVALUES(
        rast    := out_flow_accumulation
       ,nband   := 1
       ,x       := 1
       ,y       := 1
-      ,newvalueset := mat_accum
+      ,newvalueset := (mat_accum)[:][1:2000]
    );
+   
+   IF ARRAY_LENGTH(mat_accum,2) > 2000
+   THEN
+   
+      IF p_debug
+      THEN
+         RAISE WARNING 'pass 2 size % cols by % rows for % bytes',ARRAY_LENGTH((mat_accum)[:][2001:4000],2),ARRAY_LENGTH((mat_accum)[:][2001:4000],1),PG_COLUMN_SIZE((mat_accum)[:][2001:4000]);
+            
+      END IF;
+      
+      out_flow_accumulation := public.ST_SETVALUES(
+          rast    := out_flow_accumulation
+         ,nband   := 1
+         ,x       := 2001
+         ,y       := 1
+         ,newvalueset := (mat_accum)[:][2001:4000]
+      );
+   
+   END IF;
+   
+   IF ARRAY_LENGTH(mat_accum,2) > 4000
+   THEN
+   
+      IF p_debug
+      THEN
+         RAISE WARNING 'pass 3 size % cols by % rows for % bytes',ARRAY_LENGTH((mat_accum)[:][4001:6000],2),ARRAY_LENGTH((mat_accum)[:][4001:6000],1),PG_COLUMN_SIZE((mat_accum)[:][4001:6000]);
+            
+      END IF;
+      
+      out_flow_accumulation := public.ST_SETVALUES(
+          rast    := out_flow_accumulation
+         ,nband   := 1
+         ,x       := 4001
+         ,y       := 1
+         ,newvalueset := (mat_accum)[:][4001:6000]
+      );
+   
+   END IF;
+   
+   IF ARRAY_LENGTH(mat_accum,2) > 6000
+   THEN
+   
+      IF p_debug
+      THEN
+         RAISE WARNING 'pass 4 size % cols by % rows for % bytes',ARRAY_LENGTH((mat_accum)[:][6001:8000],2),ARRAY_LENGTH((mat_accum)[:][6001:8000],1),PG_COLUMN_SIZE((mat_accum)[:][6001:8000]);
+            
+      END IF;
+      
+      out_flow_accumulation := public.ST_SETVALUES(
+          rast    := out_flow_accumulation
+         ,nband   := 1
+         ,x       := 6001
+         ,y       := 1
+         ,newvalueset := (mat_accum)[:][6001:8000]
+      );
+   
+   END IF;
+   
+   IF ARRAY_LENGTH(mat_accum,2) > 8000
+   THEN
+   
+      IF p_debug
+      THEN
+         RAISE WARNING 'pass 5 size % cols by % rows for % bytes',ARRAY_LENGTH((mat_accum)[:][8001:],2),ARRAY_LENGTH((mat_accum)[:][8001:],1),PG_COLUMN_SIZE((mat_accum)[:][8001:]);
+            
+      END IF;
+      
+      out_flow_accumulation := public.ST_SETVALUES(
+          rast    := out_flow_accumulation
+         ,nband   := 1
+         ,x       := 8001
+         ,y       := 1
+         ,newvalueset := (mat_accum)[:][8001:]
+      );
+   
+   END IF;
    
    ----------------------------------------------------------------------------
    -- Step 70
@@ -9148,13 +8492,13 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.index_area_artpath(
-    IN  p_geometry                GEOMETRY
+    IN  p_geometry                public.GEOMETRY
    ,IN  p_geometry_areasqkm       NUMERIC
    ,IN  p_known_region            VARCHAR
    ,IN  p_cat_threshold_perc      NUMERIC
    ,IN  p_evt_threshold_perc      NUMERIC
    ,IN  p_permid_joinkey          UUID
-   ,IN  p_permid_geometry         GEOMETRY
+   ,IN  p_permid_geometry         public.GEOMETRY
    ,IN  p_statesplit              INTEGER DEFAULT NULL
    ,OUT out_known_region          VARCHAR
    ,OUT out_return_code           INTEGER
@@ -9165,11 +8509,11 @@ AS $BODY$
 DECLARE
    rec                    RECORD;
    int_srid               INTEGER;
-   geom_input             GEOMETRY;
+   geom_input             public.GEOMETRY;
    num_cat_threshold      NUMERIC;
    num_evt_threshold      NUMERIC;
    num_geometry_areasqkm  NUMERIC;
-   permid_geometry        GEOMETRY;
+   permid_geometry        public.GEOMETRY;
    int_splitselector      INTEGER;
 
 BEGIN
@@ -9220,11 +8564,11 @@ BEGIN
       RETURN;
       
    END IF;
-
+   
    ----------------------------------------------------------------------------
    IF p_geometry_areasqkm IS NULL
    THEN
-      num_geometry_areasqkm := ROUND(ST_Area(ST_Transform(
+      num_geometry_areasqkm := ROUND(public.ST_AREA(public.ST_TRANSFORM(
           p_geometry
          ,int_srid
       ))::NUMERIC / 1000000,8);
@@ -9237,8 +8581,8 @@ BEGIN
    ----------------------------------------------------------------------------
    IF out_known_region = '5070'
    THEN
-      geom_input      := ST_Transform(p_geometry,5070);
-      permid_geometry := ST_Transform(p_permid_geometry,5070);
+      geom_input      := public.ST_TRANSFORM(p_geometry,5070);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,5070);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -9271,15 +8615,15 @@ BEGIN
             ,aaa.nhdplusid
             ,aaa.areasqkm
             ,aaa.fcode
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
                ,aaaa.fcode
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -9288,7 +8632,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_5070_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -9305,8 +8649,8 @@ BEGIN
    
    ELSIF out_known_region = '3338'
    THEN
-      geom_input      := ST_Transform(p_geometry,3338);
-      permid_geometry := ST_Transform(p_permid_geometry,3338);
+      geom_input      := public.ST_TRANSFORM(p_geometry,3338);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,3338);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -9339,15 +8683,15 @@ BEGIN
             ,aaa.nhdplusid
             ,aaa.areasqkm
             ,aaa.fcode
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
                ,aaaa.fcode
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -9356,7 +8700,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_3338_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -9373,8 +8717,8 @@ BEGIN
    
    ELSIF out_known_region = '26904'
    THEN
-      geom_input      := ST_Transform(p_geometry,26904);
-      permid_geometry := ST_Transform(p_permid_geometry,26904);
+      geom_input      := public.ST_TRANSFORM(p_geometry,26904);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,26904);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -9407,15 +8751,15 @@ BEGIN
             ,aaa.nhdplusid
             ,aaa.areasqkm
             ,aaa.fcode
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
                ,aaaa.fcode
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -9424,7 +8768,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_26904_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -9441,8 +8785,8 @@ BEGIN
       
    ELSIF out_known_region = '32161'
    THEN
-      geom_input      := ST_Transform(p_geometry,32161);
-      permid_geometry := ST_Transform(p_permid_geometry,32161);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32161);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32161);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -9475,15 +8819,15 @@ BEGIN
             ,aaa.nhdplusid
             ,aaa.areasqkm
             ,aaa.fcode
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
                ,aaaa.fcode
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -9492,7 +8836,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32161_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -9543,15 +8887,15 @@ BEGIN
             ,aaa.nhdplusid
             ,aaa.areasqkm
             ,aaa.fcode
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
                ,aaaa.fcode
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -9560,7 +8904,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32655_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -9611,15 +8955,15 @@ BEGIN
             ,aaa.nhdplusid
             ,aaa.areasqkm
             ,aaa.fcode
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
                ,aaaa.fcode
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -9628,7 +8972,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32702_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -9684,13 +9028,13 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.index_area_centroid(
-    IN  p_geometry                GEOMETRY
+    IN  p_geometry                public.GEOMETRY
    ,IN  p_geometry_areasqkm       NUMERIC
    ,IN  p_known_region            VARCHAR
    ,IN  p_cat_threshold_perc      NUMERIC
    ,IN  p_evt_threshold_perc      NUMERIC   
    ,IN  p_permid_joinkey          UUID
-   ,IN  p_permid_geometry         GEOMETRY
+   ,IN  p_permid_geometry         public.GEOMETRY
    ,IN  p_statesplit              INTEGER DEFAULT NULL
    ,OUT out_known_region          VARCHAR
    ,OUT out_return_code           INTEGER
@@ -9701,11 +9045,11 @@ AS $BODY$
 DECLARE
    rec                    RECORD;
    int_srid               INTEGER;
-   geom_input             GEOMETRY;
+   geom_input             public.GEOMETRY;
    num_cat_threshold      NUMERIC;
    num_evt_threshold      NUMERIC;
    num_geometry_areasqkm  NUMERIC;
-   permid_geometry        GEOMETRY;
+   permid_geometry        public.GEOMETRY;
    int_splitselector      INTEGER;
 
 BEGIN
@@ -9760,7 +9104,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF p_geometry_areasqkm IS NULL
    THEN
-      num_geometry_areasqkm := ROUND(ST_Area(ST_Transform(
+      num_geometry_areasqkm := ROUND(public.ST_AREA(public.ST_TRANSFORM(
           p_geometry
          ,int_srid
       ))::NUMERIC / 1000000,8);
@@ -9773,8 +9117,8 @@ BEGIN
    ----------------------------------------------------------------------------
    IF out_known_region = '5070'
    THEN
-      geom_input      := ST_Transform(p_geometry,5070);
-      permid_geometry := ST_Transform(p_permid_geometry,5070);
+      geom_input      := public.ST_TRANSFORM(p_geometry,5070);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,5070);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -9805,14 +9149,14 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -9821,7 +9165,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_5070_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape_centroid
                   ,geom_input
                )
@@ -9837,8 +9181,8 @@ BEGIN
    
    ELSIF out_known_region = '3338'
    THEN
-      geom_input      := ST_Transform(p_geometry,3338);
-      permid_geometry := ST_Transform(p_permid_geometry,3338);
+      geom_input      := public.ST_TRANSFORM(p_geometry,3338);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,3338);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -9869,14 +9213,14 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -9885,7 +9229,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_3338_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape_centroid
                   ,geom_input
                )
@@ -9901,8 +9245,8 @@ BEGIN
    
    ELSIF out_known_region = '26904'
    THEN
-      geom_input      := ST_Transform(p_geometry,26904);
-      permid_geometry := ST_Transform(p_permid_geometry,26904);
+      geom_input      := public.ST_TRANSFORM(p_geometry,26904);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,26904);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -9933,14 +9277,14 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -9949,7 +9293,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_26904_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape_centroid
                   ,geom_input
                )
@@ -9965,8 +9309,8 @@ BEGIN
       
    ELSIF out_known_region = '32161'
    THEN
-      geom_input      := ST_Transform(p_geometry,32161);
-      permid_geometry := ST_Transform(p_permid_geometry,32161);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32161);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32161);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -9997,7 +9341,7 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
@@ -10013,7 +9357,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32161_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape_centroid
                   ,geom_input
                )
@@ -10029,8 +9373,8 @@ BEGIN
       
    ELSIF out_known_region = '32655'
    THEN
-      geom_input      := ST_Transform(p_geometry,32655);
-      permid_geometry := ST_Transform(p_permid_geometry,32655);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32655);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32655);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -10061,14 +9405,14 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -10077,7 +9421,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32655_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape_centroid
                   ,geom_input
                )
@@ -10093,8 +9437,8 @@ BEGIN
       
    ELSIF out_known_region = '32702'
    THEN
-      geom_input      := ST_Transform(p_geometry,32702);
-      permid_geometry := ST_Transform(p_permid_geometry,32702);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32702);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32702);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -10125,14 +9469,14 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
+            ,ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8) AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -10141,7 +9485,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32702_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape_centroid
                   ,geom_input
                )
@@ -10196,13 +9540,13 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.index_area_simple(
-    IN  p_geometry                GEOMETRY
+    IN  p_geometry                public.GEOMETRY
    ,IN  p_geometry_areasqkm       NUMERIC
    ,IN  p_known_region            VARCHAR
    ,IN  p_cat_threshold_perc      NUMERIC
    ,IN  p_evt_threshold_perc      NUMERIC
    ,IN  p_permid_joinkey          UUID
-   ,IN  p_permid_geometry         GEOMETRY
+   ,IN  p_permid_geometry         public.GEOMETRY
    ,IN  p_statesplit              INTEGER DEFAULT NULL
    ,OUT out_known_region          VARCHAR
    ,OUT out_return_code           INTEGER
@@ -10213,11 +9557,11 @@ AS $BODY$
 DECLARE
    rec                    RECORD;
    int_srid               INTEGER;
-   geom_input             GEOMETRY;
+   geom_input             public.GEOMETRY;
    num_cat_threshold      NUMERIC;
    num_evt_threshold      NUMERIC;
    num_geometry_areasqkm  NUMERIC;
-   permid_geometry        GEOMETRY;
+   permid_geometry        public.GEOMETRY;
    int_splitselector      INTEGER;
 
 BEGIN
@@ -10272,7 +9616,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF p_geometry_areasqkm IS NULL
    THEN
-      num_geometry_areasqkm := ROUND(ST_Area(ST_Transform(
+      num_geometry_areasqkm := ROUND(public.ST_AREA(public.ST_TRANSFORM(
           p_geometry
          ,int_srid
       ))::NUMERIC / 1000000,8);
@@ -10285,8 +9629,8 @@ BEGIN
    ----------------------------------------------------------------------------
    IF out_known_region = '5070'
    THEN
-      geom_input      := ST_Transform(p_geometry,5070);
-      permid_geometry := ST_Transform(p_permid_geometry,5070);
+      geom_input      := public.ST_TRANSFORM(p_geometry,5070);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,5070);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -10322,15 +9666,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -10339,7 +9683,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_5070_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -10353,8 +9697,8 @@ BEGIN
    
    ELSIF out_known_region = '3338'
    THEN
-      geom_input      := ST_Transform(p_geometry,3338);
-      permid_geometry := ST_Transform(p_permid_geometry,3338);
+      geom_input      := public.ST_TRANSFORM(p_geometry,3338);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,3338);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -10390,15 +9734,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -10407,7 +9751,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_3338_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -10421,8 +9765,8 @@ BEGIN
    
    ELSIF out_known_region = '26904'
    THEN
-      geom_input      := ST_Transform(p_geometry,26904);
-      permid_geometry := ST_Transform(p_permid_geometry,26904);
+      geom_input      := public.ST_TRANSFORM(p_geometry,26904);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,26904);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -10458,15 +9802,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -10475,7 +9819,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_26904_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -10489,8 +9833,8 @@ BEGIN
       
    ELSIF out_known_region = '32161'
    THEN
-      geom_input      := ST_Transform(p_geometry,32161);
-      permid_geometry := ST_Transform(p_permid_geometry,32161);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32161);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32161);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -10526,15 +9870,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -10543,7 +9887,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32161_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -10557,8 +9901,8 @@ BEGIN
       
    ELSIF out_known_region = '32655'
    THEN
-      geom_input      := ST_Transform(p_geometry,32655);
-      permid_geometry := ST_Transform(p_permid_geometry,32655);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32655);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32655);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -10594,15 +9938,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -10611,7 +9955,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32655_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -10625,8 +9969,8 @@ BEGIN
       
    ELSIF out_known_region = '32702'
    THEN
-      geom_input      := ST_Transform(p_geometry,32702);
-      permid_geometry := ST_Transform(p_permid_geometry,32702);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32702);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32702);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -10662,15 +10006,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -10679,7 +10023,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32702_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -10733,12 +10077,12 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.index_line_levelpath(
-    IN  p_geometry                GEOMETRY
+    IN  p_geometry                public.GEOMETRY
    ,IN  p_geometry_lengthkm       NUMERIC
    ,IN  p_known_region            VARCHAR
    ,IN  p_line_threshold_perc     NUMERIC
    ,IN  p_permid_joinkey          UUID
-   ,IN  p_permid_geometry         GEOMETRY
+   ,IN  p_permid_geometry         public.GEOMETRY
    ,IN  p_statesplit              INTEGER DEFAULT NULL
    ,OUT out_known_region          VARCHAR
    ,OUT out_return_code           INTEGER
@@ -10749,8 +10093,8 @@ AS $BODY$
 DECLARE
    rec                    RECORD;
    int_srid               INTEGER;
-   geom_input             GEOMETRY;
-   geom_part              GEOMETRY;
+   geom_input             public.GEOMETRY;
+   geom_part              public.GEOMETRY;
    num_line_threshold     NUMERIC;
    int_count              INTEGER;
    int_count2             INTEGER;
@@ -10768,7 +10112,7 @@ DECLARE
    str_debug              VARCHAR;
    int_geom_count         INTEGER;   
    num_geometry_lengthkm  NUMERIC;
-   permid_geometry        GEOMETRY;
+   permid_geometry        public.GEOMETRY;
    int_splitselector      INTEGER;
 
 BEGIN
@@ -10816,10 +10160,10 @@ BEGIN
       RETURN;
       
    END IF;
-
+   
    IF num_geometry_lengthkm IS NULL
    THEN
-      num_geometry_lengthkm := ROUND(ST_Length(ST_Transform(
+      num_geometry_lengthkm := ROUND(public.ST_LENGTH(public.ST_TRANSFORM(
           p_geometry
          ,int_srid
       ))::NUMERIC * 0.001,8);
@@ -10833,11 +10177,11 @@ BEGIN
    -- Step 30
    -- Loop through any multi-part linestrings
    ----------------------------------------------------------------------------
-   int_geom_count := ST_NumGeometries(p_geometry);
+   int_geom_count := public.ST_NUMGEOMETRIES(p_geometry);
    FOR i IN 1 .. int_geom_count
    LOOP
       out_return_code := cipsrv_engine.create_line_temp_tables();
-      geom_part := ST_GeometryN(p_geometry,i);
+      geom_part := public.ST_GEOMETRYN(p_geometry,i);
       
    ----------------------------------------------------------------------------
    -- Step 40
@@ -10845,8 +10189,8 @@ BEGIN
    ----------------------------------------------------------------------------      
       IF out_known_region = '5070'
       THEN
-         geom_input      := ST_Transform(geom_part,5070);
-         permid_geometry := ST_Transform(p_permid_geometry,5070);
+         geom_input      := public.ST_TRANSFORM(geom_part,5070);
+         permid_geometry := public.ST_TRANSFORM(p_permid_geometry,5070);
          
          INSERT INTO tmp_line(
              nhdplusid
@@ -10911,7 +10255,7 @@ BEGIN
                SELECT
                 aaa.nhdplusid
                ,aaa.areasqkm
-               ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+               ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
                ,aaa.lengthkm
                ,aaa.hydroseq
                ,aaa.levelpathi
@@ -10925,8 +10269,8 @@ BEGIN
                   SELECT
                    aaaa.nhdplusid
                   ,aaaa.areasqkm
-                  ,ST_CollectionExtract(
-                     ST_Intersection(
+                  ,public.ST_COLLECTIONEXTRACT(
+                     public.ST_INTERSECTION(
                          aaaa.shape
                         ,permid_geometry
                       )
@@ -10944,7 +10288,7 @@ BEGIN
                   FROM
                   cipsrv_nhdplus_h.catchment_5070_full aaaa
                   WHERE
-                  ST_Intersects(
+                  public.ST_INTERSECTS(
                       aaaa.shape
                      ,geom_input
                   )              
@@ -10956,8 +10300,8 @@ BEGIN
          
       ELSIF out_known_region = '3338'
       THEN
-         geom_input      := ST_Transform(geom_part,3338);
-         permid_geometry := ST_Transform(p_permid_geometry,3338);
+         geom_input      := public.ST_TRANSFORM(geom_part,3338);
+         permid_geometry := public.ST_TRANSFORM(p_permid_geometry,3338);
          
          INSERT INTO tmp_line(
              nhdplusid
@@ -11022,7 +10366,7 @@ BEGIN
                SELECT
                 aaa.nhdplusid
                ,aaa.areasqkm
-               ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+               ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
                ,aaa.lengthkm
                ,aaa.hydroseq
                ,aaa.levelpathi
@@ -11036,8 +10380,8 @@ BEGIN
                   SELECT
                    aaaa.nhdplusid
                   ,aaaa.areasqkm
-                  ,ST_CollectionExtract(
-                     ST_Intersection(
+                  ,public.ST_COLLECTIONEXTRACT(
+                     public.ST_INTERSECTION(
                          aaaa.shape
                         ,permid_geometry
                       )
@@ -11055,7 +10399,7 @@ BEGIN
                   FROM
                   cipsrv_nhdplus_h.catchment_3338_full aaaa
                   WHERE
-                  ST_Intersects(
+                  public.ST_INTERSECTS(
                       aaaa.shape
                      ,geom_input
                   )              
@@ -11067,8 +10411,8 @@ BEGIN
       
       ELSIF out_known_region = '26904'
       THEN
-         geom_input      := ST_Transform(geom_part,26904);
-         permid_geometry := ST_Transform(p_permid_geometry,26904);
+         geom_input      := public.ST_TRANSFORM(geom_part,26904);
+         permid_geometry := public.ST_TRANSFORM(p_permid_geometry,26904);
          
          INSERT INTO tmp_line(
              nhdplusid
@@ -11133,7 +10477,7 @@ BEGIN
                SELECT
                 aaa.nhdplusid
                ,aaa.areasqkm
-               ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+               ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
                ,aaa.lengthkm
                ,aaa.hydroseq
                ,aaa.levelpathi
@@ -11147,8 +10491,8 @@ BEGIN
                   SELECT
                    aaaa.nhdplusid
                   ,aaaa.areasqkm
-                  ,ST_CollectionExtract(
-                     ST_Intersection(
+                  ,public.ST_COLLECTIONEXTRACT(
+                     public.ST_INTERSECTION(
                          aaaa.shape
                         ,permid_geometry
                       )
@@ -11166,7 +10510,7 @@ BEGIN
                   FROM
                   cipsrv_nhdplus_h.catchment_26904_full aaaa
                   WHERE
-                  ST_Intersects(
+                  public.ST_INTERSECTS(
                       aaaa.shape
                      ,geom_input
                   )              
@@ -11178,8 +10522,8 @@ BEGIN
          
       ELSIF out_known_region = '32161'
       THEN
-         geom_input      := ST_Transform(geom_part,32161);
-         permid_geometry := ST_Transform(p_permid_geometry,32161);
+         geom_input      := public.ST_TRANSFORM(geom_part,32161);
+         permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32161);
          
          INSERT INTO tmp_line(
              nhdplusid
@@ -11244,7 +10588,7 @@ BEGIN
                SELECT
                 aaa.nhdplusid
                ,aaa.areasqkm
-               ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+               ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
                ,aaa.lengthkm
                ,aaa.hydroseq
                ,aaa.levelpathi
@@ -11258,8 +10602,8 @@ BEGIN
                   SELECT
                    aaaa.nhdplusid
                   ,aaaa.areasqkm
-                  ,ST_CollectionExtract(
-                     ST_Intersection(
+                  ,public.ST_COLLECTIONEXTRACT(
+                     public.ST_INTERSECTION(
                          aaaa.shape
                         ,permid_geometry
                       )
@@ -11277,7 +10621,7 @@ BEGIN
                   FROM
                   cipsrv_nhdplus_h.catchment_32161_full aaaa
                   WHERE
-                  ST_Intersects(
+                  public.ST_INTERSECTS(
                       aaaa.shape
                      ,geom_input
                   )              
@@ -11289,8 +10633,8 @@ BEGIN
          
       ELSIF out_known_region = '32655'
       THEN
-         geom_input      := ST_Transform(geom_part,32655);
-         permid_geometry := ST_Transform(p_permid_geometry,32655);
+         geom_input      := public.ST_TRANSFORM(geom_part,32655);
+         permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32655);
          
          INSERT INTO tmp_line(
              nhdplusid
@@ -11355,7 +10699,7 @@ BEGIN
                SELECT
                 aaa.nhdplusid
                ,aaa.areasqkm
-               ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+               ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
                ,aaa.lengthkm
                ,aaa.hydroseq
                ,aaa.levelpathi
@@ -11369,8 +10713,8 @@ BEGIN
                   SELECT
                    aaaa.nhdplusid
                   ,aaaa.areasqkm
-                  ,ST_CollectionExtract(
-                     ST_Intersection(
+                  ,public.ST_COLLECTIONEXTRACT(
+                     public.ST_INTERSECTION(
                          aaaa.shape
                         ,permid_geometry
                       )
@@ -11388,7 +10732,7 @@ BEGIN
                   FROM
                   cipsrv_nhdplus_h.catchment_32655_full aaaa
                   WHERE
-                  ST_Intersects(
+                  public.ST_INTERSECTS(
                       aaaa.shape
                      ,geom_input
                   )              
@@ -11400,8 +10744,8 @@ BEGIN
          
       ELSIF out_known_region = '32702'
       THEN
-         geom_input      := ST_Transform(geom_part,32702);
-         permid_geometry := ST_Transform(p_permid_geometry,32702);
+         geom_input      := public.ST_TRANSFORM(geom_part,32702);
+         permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32702);
          
          INSERT INTO tmp_line(
              nhdplusid
@@ -11466,7 +10810,7 @@ BEGIN
                SELECT
                 aaa.nhdplusid
                ,aaa.areasqkm
-               ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+               ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
                ,aaa.lengthkm
                ,aaa.hydroseq
                ,aaa.levelpathi
@@ -11480,8 +10824,8 @@ BEGIN
                   SELECT
                    aaaa.nhdplusid
                   ,aaaa.areasqkm
-                  ,ST_CollectionExtract(
-                     ST_Intersection(
+                  ,public.ST_COLLECTIONEXTRACT(
+                     public.ST_INTERSECTION(
                          aaaa.shape
                         ,permid_geometry
                       )
@@ -11499,7 +10843,7 @@ BEGIN
                   FROM
                   cipsrv_nhdplus_h.catchment_32702_full aaaa
                   WHERE
-                  ST_Intersects(
+                  public.ST_INTERSECTS(
                       aaaa.shape
                      ,geom_input
                   )              
@@ -11811,12 +11155,12 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.index_line_simple(
-    IN  p_geometry                GEOMETRY
+    IN  p_geometry                public.GEOMETRY
    ,IN  p_geometry_lengthkm       NUMERIC
    ,IN  p_known_region            VARCHAR
    ,IN  p_line_threshold_perc     NUMERIC
    ,IN  p_permid_joinkey          UUID
-   ,IN  p_permid_geometry         GEOMETRY
+   ,IN  p_permid_geometry         public.GEOMETRY
    ,IN  p_statesplit              INTEGER DEFAULT NULL
    ,OUT out_known_region          VARCHAR
    ,OUT out_return_code           INTEGER
@@ -11827,11 +11171,11 @@ AS $BODY$
 DECLARE
    rec                    RECORD;
    int_srid               INTEGER;
-   geom_input             GEOMETRY;
+   geom_input             public.GEOMETRY;
    num_line_threshold     NUMERIC;
    int_count              INTEGER;
    num_geometry_lengthkm  NUMERIC;
-   permid_geometry        GEOMETRY;
+   permid_geometry        public.GEOMETRY;
    int_splitselector      INTEGER;
 
 BEGIN
@@ -11877,7 +11221,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF p_geometry_lengthkm IS NULL
    THEN
-      num_geometry_lengthkm := ROUND(ST_Length(ST_Transform(
+      num_geometry_lengthkm := ROUND(public.ST_LENGTH(public.ST_TRANSFORM(
           p_geometry
          ,int_srid
       ))::NUMERIC * 0.001,8);
@@ -11890,8 +11234,8 @@ BEGIN
    ----------------------------------------------------------------------------
    IF out_known_region = '5070'
    THEN
-      geom_input      := ST_Transform(p_geometry,5070);
-      permid_geometry := ST_Transform(p_permid_geometry,5070);
+      geom_input      := public.ST_TRANSFORM(p_geometry,5070);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,5070);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -11931,15 +11275,15 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+            ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
             ,aaa.lengthkm
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -11949,7 +11293,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_5070_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -11964,8 +11308,8 @@ BEGIN
 
    ELSIF out_known_region = '3338'
    THEN
-      geom_input      := ST_Transform(p_geometry,3338);
-      permid_geometry := ST_Transform(p_permid_geometry,3338);
+      geom_input      := public.ST_TRANSFORM(p_geometry,3338);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,3338);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12005,15 +11349,15 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+            ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
             ,aaa.lengthkm
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -12023,7 +11367,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_3338_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -12038,8 +11382,8 @@ BEGIN
    
    ELSIF out_known_region = '26904'
    THEN
-      geom_input      := ST_Transform(p_geometry,26904);
-      permid_geometry := ST_Transform(p_permid_geometry,26904);
+      geom_input      := public.ST_TRANSFORM(p_geometry,26904);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,26904);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12079,15 +11423,15 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+            ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
             ,aaa.lengthkm
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -12097,7 +11441,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_26904_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -12112,8 +11456,8 @@ BEGIN
       
    ELSIF out_known_region = '32161'
    THEN
-      geom_input      := ST_Transform(p_geometry,32161);
-      permid_geometry := ST_Transform(p_permid_geometry,32161);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32161);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32161);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12153,15 +11497,15 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+            ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
             ,aaa.lengthkm
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -12171,7 +11515,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32161_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -12186,8 +11530,8 @@ BEGIN
       
    ELSIF out_known_region = '32655'
    THEN
-      geom_input      := ST_Transform(p_geometry,32655);
-      permid_geometry := ST_Transform(p_permid_geometry,32655);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32655);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32655);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12227,15 +11571,15 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+            ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
             ,aaa.lengthkm
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -12245,7 +11589,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32655_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -12260,8 +11604,8 @@ BEGIN
       
    ELSIF out_known_region = '32702'
    THEN
-      geom_input      := ST_Transform(p_geometry,32702);
-      permid_geometry := ST_Transform(p_permid_geometry,32702);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32702);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32702);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12301,15 +11645,15 @@ BEGIN
              aaa.catchmentstatecodes
             ,aaa.nhdplusid
             ,aaa.areasqkm
-            ,ROUND(ST_Length(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
+            ,ROUND(public.ST_LENGTH(aaa.geom_overlap)::NUMERIC / 1000,8) AS overlapmeasure
             ,aaa.lengthkm
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -12319,7 +11663,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32702_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -12376,10 +11720,10 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.index_point_simple(
-    IN  p_geometry                GEOMETRY
+    IN  p_geometry                public.GEOMETRY
    ,IN  p_known_region            VARCHAR
    ,IN  p_permid_joinkey          UUID
-   ,IN  p_permid_geometry         GEOMETRY
+   ,IN  p_permid_geometry         public.GEOMETRY
    ,IN  p_statesplit              INTEGER DEFAULT NULL
    ,OUT out_known_region          VARCHAR
    ,OUT out_return_code           INTEGER
@@ -12390,8 +11734,8 @@ AS $BODY$
 DECLARE
    rec                    RECORD;
    int_srid               INTEGER;
-   geom_input             GEOMETRY;
-   permid_geometry        GEOMETRY;
+   geom_input             public.GEOMETRY;
+   permid_geometry        public.GEOMETRY;
    int_splitselector      INTEGER;
    int_count              INTEGER;
 
@@ -12429,8 +11773,8 @@ BEGIN
    ----------------------------------------------------------------------------
    IF out_known_region = '5070'
    THEN
-      geom_input      := ST_Transform(p_geometry,5070);
-      permid_geometry := ST_Transform(p_permid_geometry,5070);
+      geom_input      := public.ST_TRANSFORM(p_geometry,5070);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,5070);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12447,7 +11791,7 @@ BEGIN
       cipsrv_nhdplus_h.catchment_5070 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -12455,8 +11799,8 @@ BEGIN
 
    ELSIF out_known_region = '3338'
    THEN
-      geom_input      := ST_Transform(p_geometry,3338);
-      permid_geometry := ST_Transform(p_permid_geometry,3338);
+      geom_input      := public.ST_TRANSFORM(p_geometry,3338);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,3338);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12473,7 +11817,7 @@ BEGIN
       cipsrv_nhdplus_h.catchment_3338 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -12481,8 +11825,8 @@ BEGIN
 
    ELSIF out_known_region = '26904'
    THEN
-      geom_input      := ST_Transform(p_geometry,26904);
-      permid_geometry := ST_Transform(p_permid_geometry,26904);
+      geom_input      := public.ST_TRANSFORM(p_geometry,26904);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,26904);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12499,7 +11843,7 @@ BEGIN
       cipsrv_nhdplus_h.catchment_26904 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -12507,8 +11851,8 @@ BEGIN
 
    ELSIF out_known_region = '32161'
    THEN
-      geom_input      := ST_Transform(p_geometry,32161);
-      permid_geometry := ST_Transform(p_permid_geometry,32161);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32161);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32161);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12525,7 +11869,7 @@ BEGIN
       cipsrv_nhdplus_h.catchment_32161 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -12533,8 +11877,8 @@ BEGIN
 
    ELSIF out_known_region = '32655'
    THEN
-      geom_input      := ST_Transform(p_geometry,32655);
-      permid_geometry := ST_Transform(p_permid_geometry,32655);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32655);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32655);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12551,7 +11895,7 @@ BEGIN
       cipsrv_nhdplus_h.catchment_32655 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -12559,8 +11903,8 @@ BEGIN
 
    ELSIF out_known_region = '32702'
    THEN
-      geom_input      := ST_Transform(p_geometry,32702);
-      permid_geometry := ST_Transform(p_permid_geometry,32702);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32702);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32702);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -12577,7 +11921,7 @@ BEGIN
       cipsrv_nhdplus_h.catchment_32702 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -12637,98 +11981,25 @@ VOLATILE
 AS $BODY$ 
 DECLARE
    num_areasqkm    NUMERIC;
-   sdo_output      GEOMETRY;
+   sdo_output      public.GEOMETRY;
+   str_sql         TEXT;
    
 BEGIN
 
-   IF p_grid_srid = 5070
-   THEN
+   str_sql := '
       SELECT 
-      ST_Union(shape_5070)
-      INTO sdo_output
+      public.ST_UNION(shape_' || p_grid_srid::VARCHAR || ')
       FROM (
          SELECT
-         aa.shape_5070
+         aa.shape_' || p_grid_srid::VARCHAR || '
          FROM
          tmp_catchments aa
          ORDER BY 
          aa.hydroseq
-      ) a;
-   
-   ELSIF p_grid_srid = 3338
-   THEN
-      SELECT 
-      ST_Union(shape_3338)
-      INTO sdo_output
-      FROM (
-         SELECT
-         aa.shape_3338
-         FROM
-         tmp_catchments aa
-         ORDER BY 
-         aa.hydroseq
-      ) a;
-   
-   ELSIF p_grid_srid = 26904
-   THEN
-      SELECT 
-      ST_Union(a.shape_26904)
-      INTO sdo_output
-      FROM (
-         SELECT
-         aa.shape_26904
-         FROM
-         tmp_catchments aa
-         ORDER BY 
-         aa.hydroseq
-      ) a;
-      
-   ELSIF p_grid_srid = 32161
-   THEN
-      SELECT 
-      ST_Union(a.shape_32161)
-      INTO sdo_output
-      FROM (
-         SELECT
-         aa.shape_32161
-         FROM
-         tmp_catchments aa
-         ORDER BY 
-         aa.hydroseq
-      ) a;
-      
-   ELSIF p_grid_srid = 32655
-   THEN
-      SELECT 
-      ST_Union(a.shape_32655)
-      INTO sdo_output
-      FROM (
-         SELECT
-         aa.shape_32655
-         FROM
-         tmp_catchments aa
-         ORDER BY 
-         aa.hydroseq
-      ) a;
-
-   ELSIF p_grid_srid = 32702
-   THEN
-      SELECT 
-      ST_Union(a.shape_32702)
-      INTO sdo_output
-      FROM (
-         SELECT
-         aa.shape_32702
-         FROM
-         tmp_catchments aa
-         ORDER BY 
-         aa.hydroseq
-      ) a;
-      
-   ELSE
-      RAISE EXCEPTION 'err';
-      
-   END IF;
+      ) a   
+   ';
+   EXECUTE str_sql
+   INTO sdo_output;
    
    IF sdo_output IS NULL
    THEN
@@ -12738,9 +12009,9 @@ BEGIN
       
    END IF;
    
-   num_areasqkm := ST_Area(sdo_output) * 0.000001;
+   num_areasqkm := public.ST_AREA(sdo_output) * 0.000001;
    
-   sdo_output := ST_Transform(sdo_output,4269);
+   sdo_output := public.ST_TRANSFORM(sdo_output,4269);
    
    INSERT INTO tmp_catchments(
        nhdplusid
@@ -12762,13 +12033,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.load_aggregated_catchment(
-    INTEGER
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.load_aggregated_catchment';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.load_aggregated_catchment(
-    INTEGER
-) TO PUBLIC;
 --******************************--
 ----- functions/load_topo_catchment.sql 
 
@@ -12786,8 +12067,10 @@ END$$;
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.load_topo_catchment(
     IN  p_grid_srid               INTEGER
    ,IN  p_catchment_count         INTEGER DEFAULT NULL
+   ,IN  p_reference_id            BIGINT  DEFAULT NULL
+   ,IN  p_debug                   BOOLEAN DEFAULT FALSE
    ,OUT out_total_areasqkm        NUMERIC
-   ,OUT out_geometry              GEOMETRY
+   ,OUT out_geometry              public.GEOMETRY
    ,OUT out_return_code           INTEGER
    ,OUT out_status_message        VARCHAR
 )
@@ -12795,14 +12078,16 @@ VOLATILE
 AS $BODY$ 
 DECLARE
    rec               RECORD;
-   ary_edges         INTEGER[];
-   ary_rings         INTEGER[];
+   ary_edges         BIGINT[];
+   ary_rings         BIGINT[];
    int_edge_count    INTEGER;
-   sdo_ring          GEOMETRY;
+   sdo_ring          public.GEOMETRY;
    int_sanity        INTEGER;
-   ary_polygons      GEOMETRY[];
-   ary_holes         GEOMETRY[];
+   ary_polygons      public.GEOMETRY[];
+   ary_holes         public.GEOMETRY[];
    boo_running       BOOLEAN;
+   str_sql           TEXT;
+   int_count         INTEGER;
    
 BEGIN
 
@@ -12816,11 +12101,11 @@ BEGIN
       
    ELSE
       CREATE TEMPORARY TABLE tmp_delineation_edges(
-          edge_id        INTEGER 
+          edge_id        BIGINT 
          ,interior_side  VARCHAR(1)
-         ,start_node_id  INTEGER
-         ,end_node_id    INTEGER
-         ,shape          GEOMETRY 
+         ,start_node_id  BIGINT
+         ,end_node_id    BIGINT
+         ,shape          public.GEOMETRY 
          ,touch_count    INTEGER
       );
 
@@ -12845,9 +12130,9 @@ BEGIN
       
    ELSE
       CREATE TEMPORARY TABLE tmp_delineation_rings(
-          ring_id        INTEGER
+          ring_id        BIGINT
          ,ring_type      VARCHAR(1)
-         ,shape          GEOMETRY
+         ,shape          public.GEOMETRY
       );
 
       CREATE UNIQUE INDEX tmp_delineation_rings_pk
@@ -12865,7 +12150,7 @@ BEGIN
       
    ELSE
       CREATE TEMPORARY TABLE tmp_delineation_faces(
-          face_id        INTEGER
+          face_id        BIGINT
       );
 
       CREATE UNIQUE INDEX tmp_delineation_faces_pk
@@ -12876,21 +12161,20 @@ BEGIN
    ----------------------------------------------------------------------------
    -- Step 40
    -- Load the edges into temporary table
-   ----------------------------------------------------------------------------   
-   IF p_grid_srid = 5070
-   THEN
+   ----------------------------------------------------------------------------  
+   str_sql := '
       INSERT INTO tmp_delineation_faces(
          face_id
       )
       SELECT 
       a.element_id 
       FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_5070.relation a 
+      cipsrv_nhdplustopo_h_nhdpluscatchment_' || p_grid_srid::VARCHAR || '.relation a 
       JOIN (   
          SELECT 
          aa.topo_geom 
          FROM 
-         cipsrv_nhdplustopo_h.catchment_5070_topo aa 
+         cipsrv_nhdplustopo_h.nhdpluscatchment_' || p_grid_srid::VARCHAR || '_topo aa 
          JOIN
          tmp_catchments bb
          ON
@@ -12900,240 +12184,18 @@ BEGIN
       a.layer_id = (b.topo_geom).layer_id AND 
       a.topogeo_id = (b.topo_geom).id 
       WHERE 
-      a.element_type = 3;
-
-      INSERT INTO tmp_delineation_edges(
-          edge_id
-         ,interior_side
-         ,start_node_id
-         ,end_node_id
-         ,shape
-         ,touch_count
-      )
-      SELECT
-       a1.edge_id
-      ,'L'
-      ,a1.start_node
-      ,a1.end_node
-      ,a1.geom
-      ,0
-      FROM
-      cipsrv_nhdplustopo_h_catchment_fabric_5070.edge_data a1 
-      WHERE 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
-      UNION ALL SELECT 
-       a2.edge_id
-      ,'R'
-      ,a2.start_node
-      ,a2.end_node
-      ,a2.geom
-      ,0
-      FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_5070.edge_data a2 
-      WHERE 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
-
-   ELSIF p_grid_srid = 3338
-   THEN
-      INSERT INTO tmp_delineation_faces(
-         face_id
-      )
-      SELECT 
-      a.element_id 
-      FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_3338.relation a 
-      JOIN (   
-         SELECT 
-         aa.topo_geom 
-         FROM 
-         cipsrv_nhdplustopo_h.catchment_3338_topo aa 
-         JOIN
-         tmp_catchments bb
-         ON
-         aa.nhdplusid = bb.nhdplusid
-      ) b 
-      ON 
-      a.layer_id = (b.topo_geom).layer_id AND 
-      a.topogeo_id = (b.topo_geom).id 
-      WHERE 
-      a.element_type = 3;
-
-      INSERT INTO tmp_delineation_edges(
-          edge_id
-         ,interior_side
-         ,start_node_id
-         ,end_node_id
-         ,shape
-         ,touch_count
-      )
-      SELECT
-       a1.edge_id
-      ,'L'
-      ,a1.start_node
-      ,a1.end_node
-      ,a1.geom
-      ,0
-      FROM
-      cipsrv_nhdplustopo_h_catchment_fabric_3338.edge_data a1 
-      WHERE 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
-      UNION ALL SELECT 
-       a2.edge_id
-      ,'R'
-      ,a2.start_node
-      ,a2.end_node
-      ,a2.geom
-      ,0
-      FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_3338.edge_data a2 
-      WHERE 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
-
-   ELSIF p_grid_srid = 26904
-   THEN
-      INSERT INTO tmp_delineation_faces(
-         face_id
-      )
-      SELECT 
-      a.element_id 
-      FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_26904.relation a 
-      JOIN (   
-         SELECT 
-         aa.topo_geom 
-         FROM 
-         cipsrv_nhdplustopo_h.catchment_26904_topo aa 
-         JOIN
-         tmp_catchments bb
-         ON
-         aa.nhdplusid = bb.nhdplusid
-      ) b 
-      ON 
-      a.layer_id = (b.topo_geom).layer_id AND 
-      a.topogeo_id = (b.topo_geom).id 
-      WHERE 
-      a.element_type = 3;
-      
-      INSERT INTO tmp_delineation_edges(
-          edge_id
-         ,interior_side
-         ,start_node_id
-         ,end_node_id
-         ,shape
-         ,touch_count
-      )
-      SELECT
-       a1.edge_id
-      ,'L'
-      ,a1.start_node
-      ,a1.end_node
-      ,a1.geom
-      ,0
-      FROM
-      cipsrv_nhdplustopo_h_catchment_fabric_26904.edge_data a1 
-      WHERE 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
-      UNION ALL SELECT 
-       a2.edge_id
-      ,'R'
-      ,a2.start_node
-      ,a2.end_node
-      ,a2.geom
-      ,0
-      FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_26904.edge_data a2 
-      WHERE 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
-      
-   ELSIF p_grid_srid = 32161
-   THEN
-      INSERT INTO tmp_delineation_faces(
-         face_id
-      )
-      SELECT 
-      a.element_id 
-      FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_32161.relation a 
-      JOIN (   
-         SELECT 
-         aa.topo_geom 
-         FROM 
-         cipsrv_nhdplustopo_h.catchment_32161_topo aa 
-         JOIN
-         tmp_catchments bb
-         ON
-         aa.nhdplusid = bb.nhdplusid
-      ) b 
-      ON 
-      a.layer_id = (b.topo_geom).layer_id AND 
-      a.topogeo_id = (b.topo_geom).id 
-      WHERE 
-      a.element_type = 3;
-      
-      INSERT INTO tmp_delineation_edges(
-          edge_id
-         ,interior_side
-         ,start_node_id
-         ,end_node_id
-         ,shape
-         ,touch_count
-      )
-      SELECT
-       a1.edge_id
-      ,'L'
-      ,a1.start_node
-      ,a1.end_node
-      ,a1.geom
-      ,0
-      FROM
-      cipsrv_nhdplustopo_h_catchment_fabric_32161.edge_data a1 
-      WHERE 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
-      UNION ALL SELECT 
-       a2.edge_id
-      ,'R'
-      ,a2.start_node
-      ,a2.end_node
-      ,a2.geom
-      ,0
-      FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_32161.edge_data a2 
-      WHERE 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
+      a.element_type = 3
+   ';
+   EXECUTE str_sql;
    
-   ELSIF p_grid_srid = 32655
+   IF p_debug
    THEN
-      INSERT INTO tmp_delineation_faces(
-         face_id
-      )
-      SELECT 
-      a.element_id 
-      FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_32655.relation a 
-      JOIN (   
-         SELECT 
-         aa.topo_geom 
-         FROM 
-         cipsrv_nhdplustopo_h.catchment_32655_topo aa 
-         JOIN
-         tmp_catchments bb
-         ON
-         aa.nhdplusid = bb.nhdplusid
-      ) b 
-      ON 
-      a.layer_id = (b.topo_geom).layer_id AND 
-      a.topogeo_id = (b.topo_geom).id 
-      WHERE 
-      a.element_type = 3;
-      
+      GET DIAGNOSTICS int_count = ROW_COUNT;
+      RAISE WARNING 'faces: %',int_count;
+   
+   END IF;
+   
+   str_sql := '
       INSERT INTO tmp_delineation_edges(
           edge_id
          ,interior_side
@@ -13144,90 +12206,36 @@ BEGIN
       )
       SELECT
        a1.edge_id
-      ,'L'
+      ,''L''
       ,a1.start_node
       ,a1.end_node
       ,a1.geom
       ,0
       FROM
-      cipsrv_nhdplustopo_h_catchment_fabric_32655.edge_data a1 
+      cipsrv_nhdplustopo_h_nhdpluscatchment_' || p_grid_srid::VARCHAR || '.edge_data a1 
       WHERE 
       EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
       NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
       UNION ALL SELECT 
        a2.edge_id
-      ,'R'
+      ,''R''
       ,a2.start_node
       ,a2.end_node
       ,a2.geom
       ,0
       FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_32655.edge_data a2 
+      cipsrv_nhdplustopo_h_nhdpluscatchment_' || p_grid_srid::VARCHAR || '.edge_data a2 
       WHERE 
       NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
+      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face)
+   ';
+   EXECUTE str_sql;
    
-   ELSIF p_grid_srid = 32702
+   IF p_debug
    THEN
-      INSERT INTO tmp_delineation_faces(
-         face_id
-      )
-      SELECT 
-      a.element_id 
-      FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_32702.relation a 
-      JOIN (   
-         SELECT 
-         aa.topo_geom 
-         FROM 
-         cipsrv_nhdplustopo_h.catchment_32702_topo aa 
-         JOIN
-         tmp_catchments bb
-         ON
-         aa.nhdplusid = bb.nhdplusid
-      ) b 
-      ON 
-      a.layer_id = (b.topo_geom).layer_id AND 
-      a.topogeo_id = (b.topo_geom).id 
-      WHERE 
-      a.element_type = 3;
+      GET DIAGNOSTICS int_count = ROW_COUNT;
+      RAISE WARNING 'edges: %',int_count;
    
-      INSERT INTO tmp_delineation_edges(
-          edge_id
-         ,interior_side
-         ,start_node_id
-         ,end_node_id
-         ,shape
-         ,touch_count
-      )
-      SELECT
-       a1.edge_id
-      ,'L'
-      ,a1.start_node
-      ,a1.end_node
-      ,a1.geom
-      ,0
-      FROM
-      cipsrv_nhdplustopo_h_catchment_fabric_32702.edge_data a1 
-      WHERE 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
-      UNION ALL SELECT 
-       a2.edge_id
-      ,'R'
-      ,a2.start_node
-      ,a2.end_node
-      ,a2.geom
-      ,0
-      FROM 
-      cipsrv_nhdplustopo_h_catchment_fabric_32702.edge_data a2 
-      WHERE 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
-   
-   ELSE
-      RAISE EXCEPTION 'err';
-
    END IF;
 
    ----------------------------------------------------------------------------
@@ -13243,8 +12251,8 @@ BEGIN
       SELECT
        a.edge_id
       ,CASE
-       WHEN   (ST_IsPolygonCCW(ST_MakePolygon(a.shape)) AND a.interior_side = 'L')
-       OR (NOT ST_IsPolygonCCW(ST_MakePolygon(a.shape)) AND a.interior_side = 'R')
+       WHEN   (public.ST_ISPOLYGONCCW(public.ST_MAKEPOLYGON(a.shape)) AND a.interior_side = 'L') 
+       OR (NOT public.ST_ISPOLYGONCCW(public.ST_MAKEPOLYGON(a.shape)) AND a.interior_side = 'R')
        THEN
          'E'
        ELSE
@@ -13258,14 +12266,21 @@ BEGIN
       RETURNING ring_id
    )
    SELECT
-   array_agg(ring_id)
+   ARRAY_AGG(ring_id)
    INTO ary_edges
    FROM
    insertedges;
+
+   IF p_debug
+   THEN
+      GET DIAGNOSTICS int_count = ROW_COUNT;
+      RAISE WARNING 'single edge rings: % %',int_count,ary_edges[1];
+   
+   END IF;
    
    DELETE FROM tmp_delineation_edges
    WHERE edge_id = ANY(ary_edges);
-   
+
    ----------------------------------------------------------------------------
    -- Step 60
    -- Recursively pull out rings
@@ -13275,18 +12290,34 @@ BEGIN
    INTO int_edge_count
    FROM
    tmp_delineation_edges a; 
+
+   IF p_debug
+   THEN
+      RAISE WARNING 'starting edge count: %',int_edge_count;
+
+   END IF;
    
    int_sanity := 1;
    boo_running := TRUE;
    WHILE boo_running
    LOOP
-      boo_running := cipsrv_engine.edges2rings();
+      boo_running := cipsrv_engine.edges2rings(
+          p_topology := 'cipsrv_nhdplustopo_h_nhdpluscatchment_' || p_grid_srid::VARCHAR   
+         ,p_debug    := p_debug
+      ); 
+
+      IF p_debug
+      THEN
+         RAISE WARNING 'ring count: %',(SELECT COUNT(*) FROM tmp_delineation_rings);
+         RAISE WARNING 'edge count: %',(SELECT COUNT(*) FROM tmp_delineation_edges);
+      
+      END IF;
       
       int_sanity := int_sanity + 1;
       
-      IF int_sanity > 1000
+      IF int_sanity > 8000
       THEN
-         RAISE EXCEPTION 'sanity check';
+         RAISE EXCEPTION 'sanity check: %',p_reference_id;
          
       END IF;
       
@@ -13305,13 +12336,13 @@ BEGIN
       WHERE
       a.ring_type = 'E'
       ORDER BY
-      ST_Area(ST_MakePolygon(a.shape)) ASC
+      public.ST_AREA(public.ST_MAKEPOLYGON(a.shape)) ASC
    LOOP
       ary_holes := NULL;
       
       SELECT
-       array_agg(b.ring_id)
-      ,array_agg(b.shape)
+       ARRAY_AGG(b.ring_id)
+      ,ARRAY_AGG(b.shape)
       INTO 
        ary_rings
       ,ary_holes
@@ -13319,25 +12350,25 @@ BEGIN
       tmp_delineation_rings b
       WHERE
           b.ring_type = 'I'
-      AND ST_Intersects(
-          ST_MakePolygon(rec.shape)
+      AND public.ST_INTERSECTS(
+          public.ST_MAKEPOLYGON(rec.shape)
          ,b.shape
       );
    
       IF ary_rings IS NULL
       OR array_length(ary_rings,1) = 0
       THEN
-         sdo_ring := ST_MakePolygon(rec.shape);
+         sdo_ring := public.ST_MAKEPOLYGON(rec.shape);
          
       ELSE
-         sdo_ring := ST_MakePolygon(rec.shape,ary_holes);
+         sdo_ring := public.ST_MAKEPOLYGON(rec.shape,ary_holes);
          
          DELETE FROM tmp_delineation_rings
          WHERE ring_id = ANY(ary_rings);
          
       END IF;
    
-      ary_polygons := array_append(ary_polygons,sdo_ring);
+      ary_polygons := ARRAY_APPEND(ary_polygons,sdo_ring);
    
    END LOOP;
       
@@ -13345,12 +12376,12 @@ BEGIN
    -- Step 80
    -- Generate the final results
    ----------------------------------------------------------------------------
-   IF array_length(ary_polygons,1) = 1
+   IF ARRAY_LENGTH(ary_polygons,1) = 1
    THEN
-      out_geometry := ST_ForcePolygonCCW(ary_polygons[1]);
+      out_geometry := public.ST_FORCEPOLYGONCCW(ary_polygons[1]);
       
    ELSE
-      out_geometry := ST_ForcePolygonCCW(ST_Collect(ary_polygons));
+      out_geometry := public.ST_FORCEPOLYGONCCW(public.ST_COLLECT(ary_polygons));
       
    END IF;
 
@@ -13358,7 +12389,7 @@ BEGIN
    -- Step 90
    -- Calculate the area
    ----------------------------------------------------------------------------
-   out_total_areasqkm := ST_Area(ST_Transform(out_geometry,4326)::GEOGRAPHY) * 0.0000010;
+   out_total_areasqkm := public.ST_AREA(public.ST_TRANSFORM(out_geometry,4326)::GEOGRAPHY) * 0.0000010;
 
    ----------------------------------------------------------------------------
    -- Step 100
@@ -13373,7 +12404,7 @@ BEGIN
        -9999999
       ,'AGGR'
       ,out_total_areasqkm
-      ,ST_Transform(out_geometry,4269)
+      ,public.ST_TRANSFORM(out_geometry,4269)
    );
    
    out_return_code := 0;
@@ -13384,15 +12415,22 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.load_topo_catchment(
-    INTEGER
-   ,INTEGER
-) OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.load_topo_catchment(
-    INTEGER
-   ,INTEGER
-) TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.load_topo_catchment';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
 --******************************--
 ----- functions/measure_areasqkm.sql 
@@ -13407,7 +12445,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.measure_areasqkm(
-    IN  p_geometry          GEOMETRY
+    IN  p_geometry          public.GEOMETRY
    ,IN  p_known_region      VARCHAR DEFAULT NULL
 ) RETURNS NUMERIC
 STABLE
@@ -13417,7 +12455,7 @@ DECLARE
    int_srid           INTEGER;
    int_return_code    INTEGER;
    str_status_message VARCHAR;
-   sdo_geometry       GEOMETRY;
+   sdo_geometry       public.GEOMETRY;
    
 BEGIN
 
@@ -13447,14 +12485,14 @@ BEGIN
    -- Step 30
    -- Project as needed
    ----------------------------------------------------------------------------
-   sdo_geometry := ST_Transform(
+   sdo_geometry := public.ST_TRANSFORM(
        p_geometry
       ,int_srid
    );
    
-   IF ST_GeometryType(sdo_geometry) = 'ST_GeometryCollection'
+   IF public.ST_GEOMETRYTYPE(sdo_geometry) = 'ST_GeometryCollection'
    THEN
-      sdo_geometry := ST_CollectionExtract(sdo_geometry,3);
+      sdo_geometry := public.ST_COLLECTIONEXTRACT(sdo_geometry,3);
       
    END IF;
    
@@ -13462,16 +12500,16 @@ BEGIN
    -- Step 40
    -- Return results in km
    ----------------------------------------------------------------------------
-   IF sdo_geometry IS NULL OR ST_IsEmpty(sdo_geometry)
+   IF sdo_geometry IS NULL OR public.ST_ISEMPTY(sdo_geometry)
    THEN
       RETURN 0;
       
-   ELSIF ST_GeometryType(sdo_geometry) IN ('ST_Polygon','ST_MultiPolygon')
+   ELSIF public.ST_GEOMETRYTYPE(sdo_geometry) IN ('ST_Polygon','ST_MultiPolygon')
    THEN
-      RETURN ROUND(ST_Area(sdo_geometry)::NUMERIC / 1000000,8);
+      RETURN ROUND(public.ST_AREA(sdo_geometry)::NUMERIC / 1000000,8);
       
    ELSE
-      RAISE EXCEPTION 'measure areasqkm requires polygon geometry - %',ST_GeometryType(sdo_geometry);
+      RAISE EXCEPTION 'measure areasqkm requires polygon geometry - %',public.ST_GEOMETRYTYPE(sdo_geometry);
       
    END IF;
    
@@ -13479,15 +12517,22 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.measure_areasqkm(
-    GEOMETRY
-   ,VARCHAR
-) OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.measure_areasqkm(
-    GEOMETRY
-   ,VARCHAR
-) TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.measure_areasqkm';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
 --******************************--
 ----- functions/measure_lengthkm.sql 
@@ -13502,7 +12547,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.measure_lengthkm(
-    IN  p_geometry          GEOMETRY
+    IN  p_geometry          public.GEOMETRY
    ,IN  p_known_region      VARCHAR DEFAULT NULL
 ) RETURNS NUMERIC
 STABLE
@@ -13512,7 +12557,7 @@ DECLARE
    int_srid           INTEGER;
    int_return_code    INTEGER;
    str_status_message VARCHAR;
-   sdo_geometry       GEOMETRY;
+   sdo_geometry       public.GEOMETRY;
    
 BEGIN
 
@@ -13557,7 +12602,7 @@ BEGIN
    -- Step 40
    -- Return results in km
    ----------------------------------------------------------------------------
-   IF sdo_geometry IS NULL OR ST_ISEMPTY(sdo_geometry)
+   IF sdo_geometry IS NULL OR public.ST_ISEMPTY(sdo_geometry)
    THEN
       RETURN 0;
       
@@ -17329,15 +16374,15 @@ BEGIN
             WHEN aa.fmeasure <> bb.frommeas
             OR   aa.tmeasure <> bb.frommeas
             THEN
-               ST_GeometryN(
-                   ST_LocateBetween(bb.shape,aa.fmeasure,aa.tmeasure)
+               public.ST_GEOMETRYN(
+                   public.ST_LOCATEBETWEEN(bb.shape,aa.fmeasure,aa.tmeasure)
                   ,1
                )
             ELSE
                bb.shape
             END
           ELSE
-            NULL::GEOMETRY
+            NULL::public.GEOMETRY
           END AS shape
          ,aa.nav_order
          FROM
@@ -17468,12 +16513,12 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.point_at_measure(
    ,IN  p_reachcode               VARCHAR 
    ,IN  p_measure                 NUMERIC
    ,IN  p_2d_flag                 BOOLEAN DEFAULT TRUE
-) RETURNS GEOMETRY
+) RETURNS public.GEOMETRY
 STABLE
 AS
 $BODY$ 
 DECLARE
-   sdo_output  GEOMETRY;
+   sdo_output  public.GEOMETRY;
    boo_2d_flag BOOLEAN := p_2d_flag;
    
 BEGIN
@@ -17505,7 +16550,7 @@ BEGIN
       IF p_nhdplusid IS NOT NULL
       THEN
          SELECT
-         ST_GeometryN(ST_LocateAlong(a.shape,p_measure,0),1) AS shape
+         public.ST_GEOMETRYN(public.ST_LOCATEALONG(a.shape,p_measure,0),1) AS shape
          INTO
          sdo_output
          FROM
@@ -17521,7 +16566,7 @@ BEGIN
       ELSIF p_permanent_identifier IS NOT NULL
       THEN
          SELECT
-         ST_GeometryN(ST_LocateAlong(a.shape,p_measure,0),1) AS shape
+         public.ST_GEOMETRYN(public.ST_LOCATEALONG(a.shape,p_measure,0),1) AS shape
          INTO
          sdo_output
          FROM
@@ -17537,7 +16582,7 @@ BEGIN
       ELSIF p_reachcode IS NOT NULL
       THEN
          SELECT
-         ST_GeometryN(ST_LocateAlong(a.shape,p_measure,0),1) AS shape
+         public.ST_GEOMETRYN(public.ST_LOCATEALONG(a.shape,p_measure,0),1) AS shape
          INTO
          sdo_output
          FROM
@@ -17566,7 +16611,7 @@ BEGIN
       IF p_nhdplusid IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,1)
+         public.ST_POINTN(a.shape,1)
          INTO
          sdo_output
          FROM
@@ -17577,7 +16622,7 @@ BEGIN
       ELSIF p_permanent_identifier IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,1)
+         public.ST_POINTN(a.shape,1)
          INTO
          sdo_output
          FROM
@@ -17588,7 +16633,7 @@ BEGIN
       ELSIF p_reachcode IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,1)
+         public.ST_POINTN(a.shape,1)
          INTO
          sdo_output
          FROM
@@ -17613,7 +16658,7 @@ BEGIN
       IF p_nhdplusid IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,ST_NPoints(a.shape))
+         public.ST_POINTN(a.shape,public.ST_NPOINTS(a.shape))
          INTO
          sdo_output
          FROM
@@ -17624,7 +16669,7 @@ BEGIN
       ELSIF p_permanent_identifier IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,ST_NPoints(a.shape))
+         public.ST_POINTN(a.shape,public.ST_NPOINTS(a.shape))
          INTO
          sdo_output
          FROM
@@ -17635,7 +16680,7 @@ BEGIN
       ELSIF p_reachcode IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,ST_NPoints(a.shape))
+         public.ST_POINTN(a.shape,public.ST_NPOINTS(a.shape))
          INTO
          sdo_output
          FROM
@@ -17657,7 +16702,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF boo_2d_flag
    THEN
-      RETURN ST_Force2D(sdo_output);
+      RETURN public.ST_FORCE2D(sdo_output);
       
    ELSE
       RETURN sdo_output;
@@ -17668,21 +16713,22 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.point_at_measure(
-    BIGINT
-   ,VARCHAR
-   ,VARCHAR
-   ,NUMERIC
-   ,BOOLEAN
-) OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.point_at_measure(
-    BIGINT
-   ,VARCHAR
-   ,VARCHAR
-   ,NUMERIC
-   ,BOOLEAN
-) TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.point_at_measure';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
 --******************************--
 ----- functions/pointindexing.sql 
@@ -17851,7 +16897,7 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.raindrop_coord_to_raster(
    ,IN    p_row_y                 INTEGER
    ,IN    p_region                VARCHAR
    ,OUT   out_rid                 INTEGER
-   ,OUT   out_raster              RASTER
+   ,OUT   out_raster              public.RASTER
    ,OUT   out_offset_x            INTEGER
    ,OUT   out_offset_y            INTEGER
    ,OUT   out_return_code         INTEGER
@@ -17894,12 +16940,12 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_5070_rdt a
       WHERE 
-      ST_SetSRID(
-         ST_MakeBox2D(
-           ST_Point(a.offset_x,a.offset_y),
-           ST_Point(a.offset_x + ST_Width(a.rast) - 1,a.offset_y + ST_Height(a.rast) - 1)
+      public.ST_SETSRID(
+         public.ST_MAKEBOX2D(
+           public.ST_POINT(a.offset_x,a.offset_y),
+           public.ST_POINT(a.offset_x + public.ST_WIDTH(a.rast) - 1,a.offset_y + public.ST_HEIGHT(a.rast) - 1)
          ),0
-      ) && ST_Point(p_column_x,p_row_y);
+      ) && public.ST_POINT(p_column_x,p_row_y);
       
    ELSIF UPPER(p_region) IN ('AK','3338')
    THEN
@@ -17916,12 +16962,12 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_3338_rdt a
       WHERE 
-      ST_SetSRID(
-         ST_MakeBox2D(
-           ST_Point(a.offset_x,a.offset_y),
-           ST_Point(a.offset_x + ST_Width(a.rast) - 1,a.offset_y + ST_Height(a.rast) - 1)
+      public.ST_SETSRID(
+         public.ST_MAKEBOX2D(
+           public.ST_POINT(a.offset_x,a.offset_y),
+           public.ST_POINT(a.offset_x + public.ST_WIDTH(a.rast) - 1,a.offset_y + public.ST_HEIGHT(a.rast) - 1)
          ),0
-      ) && ST_Point(p_column_x,p_row_y);
+      ) && public.ST_POINT(p_column_x,p_row_y);
       
    ELSIF UPPER(p_region) IN ('HI','26904')
    THEN
@@ -17938,12 +16984,12 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_26904_rdt a
       WHERE 
-      ST_SetSRID(
-         ST_MakeBox2D(
-           ST_Point(a.offset_x,a.offset_y),
-           ST_Point(a.offset_x + ST_Width(a.rast) - 1,a.offset_y + ST_Height(a.rast) - 1)
+      public.ST_SETSRID(
+         public.ST_MAKEBOX2D(
+           public.ST_POINT(a.offset_x,a.offset_y),
+           public.ST_POINT(a.offset_x + public.ST_WIDTH(a.rast) - 1,a.offset_y + public.ST_HEIGHT(a.rast) - 1)
          ),0
-      ) && ST_Point(p_column_x,p_row_y);
+      ) && public.ST_POINT(p_column_x,p_row_y);
       
    ELSIF UPPER(p_region) IN ('PRVI','32161')
    THEN
@@ -17960,12 +17006,12 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_32161_rdt a
       WHERE 
-      ST_SetSRID(
-         ST_MakeBox2D(
-           ST_Point(a.offset_x,a.offset_y),
-           ST_Point(a.offset_x + ST_Width(a.rast) - 1,a.offset_y + ST_Height(a.rast) - 1)
+      public.ST_SETSRID(
+         public.ST_MAKEBOX2D(
+           public.ST_POINT(a.offset_x,a.offset_y),
+           public.ST_POINT(a.offset_x + public.ST_WIDTH(a.rast) - 1,a.offset_y + public.ST_HEIGHT(a.rast) - 1)
          ),0
-      ) && ST_Point(p_column_x,p_row_y);
+      ) && public.ST_POINT(p_column_x,p_row_y);
       
    ELSIF UPPER(p_region) IN ('GUMP','32655')
    THEN
@@ -17982,10 +17028,10 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_32655_rdt a
       WHERE 
-      ST_SetSRID(
-         ST_MakeBox2D(
-           ST_Point(a.offset_x,a.offset_y),
-           ST_Point(a.offset_x + ST_Width(a.rast) - 1,a.offset_y + ST_Height(a.rast) - 1)
+      public.ST_SETSRID(
+         public.ST_MAKEBOX2D(
+           public.ST_POINT(a.offset_x,a.offset_y),
+           public.ST_POINT(a.offset_x + public.ST_WIDTH(a.rast) - 1,a.offset_y + public.ST_HEIGHT(a.rast) - 1)
          ),0
       ) && ST_Point(p_column_x,p_row_y);
       
@@ -18004,12 +17050,12 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_32702_rdt a
       WHERE 
-      ST_SetSRID(
-         ST_MakeBox2D(
-           ST_Point(a.offset_x,a.offset_y),
-           ST_Point(a.offset_x + ST_Width(a.rast) - 1,a.offset_y + ST_Height(a.rast) - 1)
+      public.ST_SETSRID(
+         public.ST_MAKEBOX2D(
+           public.ST_POINT(a.offset_x,a.offset_y),
+           public.ST_POINT(a.offset_x + public.ST_WIDTH(a.rast) - 1,a.offset_y + public.ST_HEIGHT(a.rast) - 1)
          ),0
-      ) && ST_Point(p_column_x,p_row_y);
+      ) && public.ST_POINT(p_column_x,p_row_y);
       
    ELSE
       RAISE EXCEPTION 'err';
@@ -18042,17 +17088,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.raindrop_coord_to_raster(
-    INTEGER
-   ,INTEGER
-   ,VARCHAR
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.raindrop_coord_to_raster';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.raindrop_coord_to_raster(
-    INTEGER
-   ,INTEGER
-   ,VARCHAR
-) TO PUBLIC;
 --******************************--
 ----- functions/raindrop_index.sql 
 
@@ -18669,7 +17721,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.raindrop_next_coordinate(
-    IN    p_raster                 RASTER
+    IN    p_raster                 public.RASTER
    ,IN    p_grid_size_km           NUMERIC
    ,IN    p_offset_x               INTEGER
    ,IN    p_offset_y               INTEGER
@@ -18777,23 +17829,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.raindrop_next_coordinate(
-    RASTER
-   ,NUMERIC
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.raindrop_next_coordinate';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.raindrop_next_coordinate(
-    RASTER
-   ,NUMERIC
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-) TO PUBLIC;
 --******************************--
 ----- functions/raindrop_st_pixelascentroid.sql 
 
@@ -18809,7 +17861,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.raindrop_st_pixelascentroid(
-    IN  p_raster                 RASTER
+    IN  p_raster                 public.RASTER
    ,IN  p_column_x               INTEGER
    ,IN  p_row_y                  INTEGER
    ,IN  p_offset_x               INTEGER
@@ -18820,7 +17872,7 @@ AS $BODY$
 DECLARE 
 BEGIN
 
-   RETURN ST_PixelAsCentroid(
+   RETURN public.ST_PIXELASCENTROID(
        rast    := p_raster
       ,x       := p_column_x - p_offset_x + 1
       ,y       := p_row_y    - p_offset_y + 1
@@ -18830,21 +17882,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.raindrop_st_pixelascentroid(
-    RASTER
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.raindrop_st_pixelascentroid';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.raindrop_st_pixelascentroid(
-    RASTER
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-) TO PUBLIC;
 --******************************--
 ----- functions/raindrop_st_value.sql 
 
@@ -18860,7 +17914,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.raindrop_st_value(
-    IN  p_raster                 RASTER
+    IN  p_raster                 public.RASTER
    ,IN  p_column_x               INTEGER
    ,IN  p_row_y                  INTEGER
    ,IN  p_offset_x               INTEGER
@@ -18871,7 +17925,7 @@ AS $BODY$
 DECLARE 
 BEGIN
 
-   RETURN ST_Value(
+   RETURN public.ST_VALUE(
        rast     := p_raster
       ,band     := 1
       ,x        := p_column_x - p_offset_x + 1
@@ -18883,21 +17937,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.raindrop_st_value(
-    RASTER
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.raindrop_st_value';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.raindrop_st_value(
-    RASTER
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-   ,INTEGER
-) TO PUBLIC;
 --******************************--
 ----- functions/raindrop_world_to_raster.sql 
 
@@ -18913,13 +17969,13 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.raindrop_world_to_raster(
-    IN  p_point                  GEOMETRY
+    IN  p_point                  public.GEOMETRY
    ,IN  p_known_region           VARCHAR
    ,IN  p_preprojected           BOOLEAN DEFAULT FALSE
    ,OUT out_column_x             INTEGER
    ,OUT out_row_y                INTEGER
    ,OUT out_rid                  INTEGER
-   ,OUT out_raster               RASTER
+   ,OUT out_raster               public.RASTER
    ,OUT out_offset_x             INTEGER
    ,OUT out_offset_y             INTEGER
    ,OUT out_return_code          INTEGER
@@ -18930,7 +17986,7 @@ AS $BODY$
 DECLARE
    rec                     RECORD;
    int_raster_srid         INTEGER;
-   sdo_input               GEOMETRY;
+   sdo_input               public.GEOMETRY;
    
 BEGIN
 
@@ -18940,8 +17996,8 @@ BEGIN
    --------------------------------------------------------------------------
    out_return_code := 0;
    
-   IF p_point IS NULL OR ST_IsEmpty(p_point) 
-   OR ST_GeometryType(p_point) <> 'ST_Point'
+   IF p_point IS NULL OR public.ST_ISEMPTY(p_point) 
+   OR public.ST_GEOMETRYTYPE(p_point) <> 'ST_Point'
    THEN
       out_return_code    := -99;
       out_status_message := 'Input must be point geometry.';
@@ -18972,12 +18028,12 @@ BEGIN
    -- Project input point if required
    --------------------------------------------------------------------------
    IF p_preprojected
-   OR ST_SRID(p_point) = int_raster_srid
+   OR public.ST_SRID(p_point) = int_raster_srid
    THEN
       sdo_input := p_point;
       
    ELSE
-      sdo_input := ST_Transform(p_point,int_raster_srid);
+      sdo_input := public.ST_TRANSFORM(p_point,int_raster_srid);
       
    END IF;
 
@@ -18988,7 +18044,7 @@ BEGIN
    IF int_raster_srid = 5070
    THEN
       SELECT
-       (ST_WorldToRasterCoord(
+       (public.ST_WORLDTORASTERCOORD(
            rast := a.rast
           ,pt   := sdo_input
        )).*
@@ -19006,12 +18062,12 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_5070_rdt a
       WHERE 
-      ST_Intersects(a.rast,sdo_input);
+      public.ST_INTERSECTS(a.rast,sdo_input);
       
    ELSIF int_raster_srid = 3338
    THEN
       SELECT
-       (ST_WorldToRasterCoord(
+       (public.ST_WORLDTORASTERCOORD(
            rast := a.rast
           ,pt   := sdo_input
        )).*
@@ -19029,12 +18085,12 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_3338_rdt a
       WHERE 
-      ST_Intersects(a.rast,sdo_input);
+      public.ST_INTERSECTS(a.rast,sdo_input);
       
    ELSIF int_raster_srid = 26904
    THEN
       SELECT
-       (ST_WorldToRasterCoord(
+       (public.ST_WORLDTORASTERCOORD(
            rast := a.rast
           ,pt   := sdo_input
        )).*
@@ -19052,12 +18108,12 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_26904_rdt a
       WHERE 
-      ST_Intersects(a.rast,sdo_input);
+      public.ST_INTERSECTS(a.rast,sdo_input);
       
    ELSIF int_raster_srid = 32161
    THEN
       SELECT
-       (ST_WorldToRasterCoord(
+       (public.ST_WORLDTORASTERCOORD(
            rast := a.rast
           ,pt   := sdo_input
        )).*
@@ -19075,12 +18131,12 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_32161_rdt a
       WHERE 
-      ST_Intersects(a.rast,sdo_input);
+      public.ST_INTERSECTS(a.rast,sdo_input);
       
    ELSIF int_raster_srid = 32655
    THEN
       SELECT
-       (ST_WorldToRasterCoord(
+       (public.ST_WORLDTORASTERCOORD(
            rast := a.rast
           ,pt   := sdo_input
        )).*
@@ -19098,12 +18154,12 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_32655_rdt a
       WHERE 
-      ST_Intersects(a.rast,sdo_input);
+      public.ST_INTERSECTS(a.rast,sdo_input);
       
    ELSIF int_raster_srid = 32702
    THEN
       SELECT
-       (ST_WorldToRasterCoord(
+       (public.ST_WORLDTORASTERCOORD(
            rast := a.rast
           ,pt   := sdo_input
        )).*
@@ -19121,7 +18177,7 @@ BEGIN
       FROM
       cipsrv_nhdplusgrid_h.fdr_32702_rdt a
       WHERE 
-      ST_Intersects(a.rast,sdo_input);
+      public.ST_INTERSECTS(a.rast,sdo_input);
       
    END IF;
    
@@ -19150,17 +18206,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.raindrop_world_to_raster(
-    GEOMETRY
-   ,VARCHAR
-   ,BOOLEAN
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.raindrop_world_to_raster';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.raindrop_world_to_raster(
-    GEOMETRY
-   ,VARCHAR
-   ,BOOLEAN
-) TO PUBLIC;
 --******************************--
 ----- functions/randomcatchment.sql 
 
@@ -19183,8 +18245,8 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.randomcatchment(
    ,OUT out_nhdplusid           BIGINT
    ,OUT out_areasqkm            NUMERIC
    ,OUT out_catchmentstatecodes VARCHAR[]
-   ,OUT out_shape               GEOMETRY
-   ,OUT out_centroid            GEOMETRY
+   ,OUT out_shape               public.GEOMETRY
+   ,OUT out_centroid            public.GEOMETRY
    ,OUT out_return_code         INTEGER
    ,OUT out_status_message      VARCHAR
 )
@@ -19449,8 +18511,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -19466,8 +18528,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -19483,8 +18545,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -19500,8 +18562,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -19517,8 +18579,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -19534,8 +18596,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -19592,7 +18654,7 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.randomnav(
    ,OUT out_nhdplusid          BIGINT
    ,OUT out_reachcode          VARCHAR
    ,OUT out_measure            NUMERIC
-   ,OUT out_shape              GEOMETRY
+   ,OUT out_shape              public.GEOMETRY
    ,OUT out_return_code        INTEGER
    ,OUT out_status_message     VARCHAR
 )
@@ -19605,7 +18667,7 @@ DECLARE
    boo_search      BOOLEAN;
    int_sanity      INTEGER;
    num_big_samp    NUMERIC := 0.001;
-   sdo_flowline    GEOMETRY;
+   sdo_flowline    public.GEOMETRY;
    
 BEGIN
 
@@ -19843,8 +18905,8 @@ BEGIN
    
    IF p_return_geometry
    THEN
-      sdo_flowline := ST_TRANSFORM(sdo_flowline,4326);   
-      out_shape    := ST_Force2D(ST_GeometryN(ST_LocateAlong(sdo_flowline,out_measure),1));
+      sdo_flowline := public.ST_TRANSFORM(sdo_flowline,4326);   
+      out_shape    := public.ST_FORCE2D(public.ST_GEOMETRYN(public.ST_LOCATEALONG(sdo_flowline,out_measure),1));
       
    END IF;
    
@@ -19852,15 +18914,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.randomnav(
-    VARCHAR
-   ,BOOLEAN
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.randomnav';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.randomnav(
-    VARCHAR
-   ,BOOLEAN
-) TO PUBLIC;
 
 --******************************--
 ----- functions/randompoint.sql 
@@ -19879,7 +18949,7 @@ END$$;
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.randompoint(
     IN  p_region               VARCHAR DEFAULT NULL
    ,IN  p_include_extended     BOOLEAN DEFAULT FALSE
-   ,OUT out_shape              GEOMETRY
+   ,OUT out_shape              public.GEOMETRY
    ,OUT out_return_code        INTEGER
    ,OUT out_status_message     VARCHAR
 )
@@ -19950,15 +19020,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.randompoint(
-    VARCHAR
-   ,BOOLEAN
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.randompoint';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.randompoint(
-    VARCHAR
-   ,BOOLEAN
-) TO PUBLIC;
 
 --******************************--
 ----- functions/randomppnav.sql 
@@ -19980,11 +19058,11 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.randomppnav(
    ,OUT out_nhdplusid1         BIGINT
    ,OUT out_reachcode1         VARCHAR
    ,OUT out_measure1           NUMERIC
-   ,OUT out_shape1             GEOMETRY
+   ,OUT out_shape1             public.GEOMETRY
    ,OUT out_nhdplusid2         BIGINT
    ,OUT out_reachcode2         VARCHAR
    ,OUT out_measure2           NUMERIC
-   ,OUT out_shape2             GEOMETRY
+   ,OUT out_shape2             public.GEOMETRY
    ,OUT out_return_code        INTEGER
    ,OUT out_status_message     VARCHAR
 )
@@ -19999,7 +19077,7 @@ DECLARE
    int_terminalpathid BIGINT;
    boo_check          BOOLEAN;
    int_sanity         INTEGER;
-   sdo_flowline       GEOMETRY;
+   sdo_flowline       public.GEOMETRY;
    int_sancheck       INTEGER;
    
 BEGIN
@@ -20101,7 +19179,7 @@ BEGIN
       ,b.reachcode
       ,a.fmeasure
       ,a.tmeasure
-      ,CASE WHEN p_return_geometry THEN b.shape ELSE NULL::GEOMETRY END AS shape
+      ,CASE WHEN p_return_geometry THEN b.shape ELSE NULL::public.GEOMETRY END AS shape
       INTO
        out_nhdplusid2
       ,out_reachcode2
@@ -20146,8 +19224,8 @@ BEGIN
    --------------------------------------------------------------------------
    IF p_return_geometry
    THEN
-      sdo_flowline := ST_TRANSFORM(sdo_flowline,4326);   
-      out_shape2   := ST_Force2D(ST_GeometryN(ST_LocateAlong(sdo_flowline,out_measure2),1));
+      sdo_flowline := public.ST_TRANSFORM(sdo_flowline,4326);   
+      out_shape2   := public.ST_FORCE2D(public.ST_GEOMETRYN(public.ST_LOCATEALONG(sdo_flowline,out_measure2),1));
       
    END IF;
 
@@ -20155,15 +19233,22 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.randomppnav(
-    VARCHAR
-   ,BOOLEAN
-) OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.randomppnav(
-    VARCHAR
-   ,BOOLEAN
-) TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.randomppnav';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
 --******************************--
 ----- functions/snapflowline2geojson.sql 
@@ -20180,7 +19265,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.snapflowline2geojson(
-    IN  p_input                        cipsrv_nhdplus_h.snapflowline
+    IN  p_input  cipsrv_nhdplus_h.snapflowline
 ) RETURNS JSONB
 IMMUTABLE
 AS $BODY$ 
@@ -20189,7 +19274,7 @@ BEGIN
 
    RETURN JSONB_BUILD_OBJECT(
        'type'                ,'Feature'
-      ,'geometry'            ,ST_AsGeoJSON(ST_Transform(p_input.shape,4326))::JSONB
+      ,'geometry'            ,public.ST_ASGEOJSON(public.ST_TRANSFORM(p_input.shape,4326))::JSONB
       ,'properties'          ,JSONB_BUILD_OBJECT(
           'permanent_identifier'       ,p_input.permanent_identifier
          ,'fdate'                      ,p_input.fdate
@@ -20221,13 +19306,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.snapflowline2geojson(
-    cipsrv_nhdplus_h.snapflowline
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.snapflowline2geojson';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.snapflowline2geojson(
-    cipsrv_nhdplus_h.snapflowline
-) TO PUBLIC;
 --******************************--
 ----- functions/snapflowlines2geojson.sql 
 
@@ -20243,7 +19338,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.snapflowlines2geojson(
-    IN  p_input                        cipsrv_nhdplus_h.snapflowline[]
+    IN  p_input  cipsrv_nhdplus_h.snapflowline[]
 ) RETURNS JSONB
 IMMUTABLE
 AS $BODY$ 
@@ -20264,13 +19359,23 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.snapflowlines2geojson(
-    cipsrv_nhdplus_h.snapflowline[]
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.snapflowlines2geojson';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.snapflowlines2geojson(
-    cipsrv_nhdplus_h.snapflowline[]
-) TO PUBLIC;
 --******************************--
 ----- functions/split_catchment.sql 
 
@@ -20286,10 +19391,10 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.split_catchment(
-    IN  p_split_point  GEOMETRY
+    IN  p_split_point  public.GEOMETRY
    ,IN  p_nhdplusid    BIGINT   DEFAULT NULL
    ,IN  p_known_region VARCHAR  DEFAULT NULL
-) RETURNS GEOMETRY
+) RETURNS public.GEOMETRY
 STABLE
 AS $BODY$
 DECLARE 
@@ -20297,22 +19402,23 @@ DECLARE
    int_nhdplusid     BIGINT       := p_nhdplusid;
    int_original_srid INTEGER;
    int_raster_srid   INTEGER;
-   sdo_results       GEOMETRY;
-   sdo_results2      GEOMETRY;
-   sdo_point         GEOMETRY;
-   sdo_catchment     GEOMETRY;
-   sdo_catchmentsp   GEOMETRY;
-   sdo_temp          GEOMETRY;
-   sdo_temp2         GEOMETRY;
-   sdo_top_point     GEOMETRY;
-   sdo_downstream    GEOMETRY;
-   sdo_grid_point    GEOMETRY;
-   sdo_catch_buffer  GEOMETRY;
+   sdo_results       public.GEOMETRY;
+   sdo_results2      public.GEOMETRY;
+   sdo_point         public.GEOMETRY;
+   sdo_catchment     public.GEOMETRY;
+   sdo_catchmentsp   public.GEOMETRY;
+   sdo_temp          public.GEOMETRY;
+   sdo_temp2         public.GEOMETRY;
+   sdo_top_point     public.GEOMETRY;
+   sdo_downstream    public.GEOMETRY;
+   sdo_grid_point    public.GEOMETRY;
+   sdo_catch_buffer  public.GEOMETRY;
    int_depth         INTEGER := 1;
-   rast              RASTER;
-   rast_fac          RASTER;
+   rast              public.RASTER;
+   rast_fac          public.RASTER;
    int_column_x      INTEGER;
    int_row_y         INTEGER;
+   str_sql           TEXT;
    
 BEGIN
 
@@ -20326,7 +19432,7 @@ BEGIN
       
    END IF;    
    
-   IF ST_GeometryType(p_split_point) <> 'ST_Point'
+   IF public.ST_GEOMETRYTYPE(p_split_point) <> 'ST_Point'
    THEN
       RAISE EXCEPTION 'split point geometry must be single point';
 
@@ -20352,11 +19458,11 @@ BEGIN
    -- Step 30
    -- Project initial point
    --------------------------------------------------------------------------
-   int_original_srid := ST_Srid(p_split_point);
+   int_original_srid := public.ST_SRID(p_split_point);
 
    IF int_original_srid <> int_raster_srid
    THEN
-      sdo_point := ST_Transform(p_split_point,int_raster_srid);
+      sdo_point := public.ST_TRANSFORM(p_split_point,int_raster_srid);
       
    ELSE
       sdo_point := p_split_point;
@@ -20369,160 +19475,33 @@ BEGIN
    --------------------------------------------------------------------------
    IF int_nhdplusid IS NOT NULL
    THEN
-      IF int_raster_srid = 5070
-      THEN
+      str_sql := '
          SELECT
          a.shape
-         INTO 
-         sdo_catchment
          FROM
-         cipsrv_nhdplus_h.catchment_5070_full a
+         cipsrv_nhdplus_h.nhdpluscatchment_' || int_nhdplusid::VARCHAR || ' a
          WHERE
-         a.nhdplusid = int_nhdplusid;
-         
-      ELSIF int_raster_srid = 3338
-      THEN
-         SELECT
-         a.shape
-         INTO 
-         sdo_catchment
-         FROM
-         cipsrv_nhdplus_h.catchment_3338_full a
-         WHERE
-         a.nhdplusid = int_nhdplusid;
-
-      ELSIF int_raster_srid = 26904
-      THEN
-         SELECT
-         a.shape
-         INTO 
-         sdo_catchment
-         FROM
-         cipsrv_nhdplus_h.catchment_26904_full a
-         WHERE
-         a.nhdplusid = int_nhdplusid;
-
-      ELSIF int_raster_srid = 32161
-      THEN
-         SELECT
-         a.shape
-         INTO 
-         sdo_catchment
-         FROM
-         cipsrv_nhdplus_h.catchment_32161_full a
-         WHERE
-         a.nhdplusid = int_nhdplusid;
-
-      ELSIF int_raster_srid = 32655
-      THEN
-         SELECT
-         a.shape
-         INTO 
-         sdo_catchment
-         FROM
-         cipsrv_nhdplus_h.catchment_32655_full a
-         WHERE
-         a.nhdplusid = int_nhdplusid;
-
-      ELSIF int_raster_srid = 32702
-      THEN
-         SELECT
-         a.shape
-         INTO 
-         sdo_catchment
-         FROM
-         cipsrv_nhdplus_h.catchment_32702_full a
-         WHERE
-         a.nhdplusid = int_nhdplusid;
-
-      ELSE
-         RAISE EXCEPTION 'err';
-         
-      END IF;
-   
+         a.nhdplusid = $1
+      ';
+      EXECUTE str_sql 
+      INTO sdo_catchment
+      USING int_nhdplusid;
+       
    ELSE
-      IF int_raster_srid = 5070
-      THEN
+      str_sql := '
          SELECT
-          ST_SnapToGrid(a.shape,0.05)
+          public.ST_SNAPTOGRID(a.shape,0.05)
          ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
          FROM
-         cipsrv_nhdplus_h.catchment_5070_full a
+         cipsrv_nhdplus_h.nhdpluscatchment_' || int_nhdplusid::VARCHAR || ' a
          WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSIF int_raster_srid = 3338
-      THEN
-         SELECT
-          ST_SnapToGrid(a.shape,0.05)
-         ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
-         FROM
-         cipsrv_nhdplus_h.catchment_3338_full a
-         WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSIF int_raster_srid = 26904
-      THEN
-         SELECT
-          ST_SnapToGrid(a.shape,0.05)
-         ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
-         FROM
-         cipsrv_nhdplus_h.catchment_26904_full a
-         WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSIF int_raster_srid = 32161
-      THEN
-         SELECT
-          ST_SnapToGrid(a.shape,0.05)
-         ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
-         FROM
-         cipsrv_nhdplus_h.catchment_32161_full a
-         WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSIF int_raster_srid = 32655
-      THEN
-         SELECT
-          ST_SnapToGrid(a.shape,0.05)
-         ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
-         FROM
-         cipsrv_nhdplus_h.catchment_32655_full a
-         WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSIF int_raster_srid = 32702
-      THEN
-         SELECT
-          ST_SnapToGrid(a.shape,0.05)
-         ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
-         FROM
-         cipsrv_nhdplus_h.catchment_32702_full a
-         WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSE
-         RAISE EXCEPTION 'err';
-         
-      END IF;
+         public.ST_INTERSECTS(a.shape,$1) LIMIT 1
+      ';
+      EXECUTE str_sql 
+      INTO 
+       sdo_catchment
+      ,int_nhdplusid
+      USING sdo_point;
 
    END IF;
 
@@ -20537,7 +19516,7 @@ BEGIN
    -- Buffer the catchment to get a slightly larger fdr raster 
    -- This size value may need tuning
    --------------------------------------------------------------------------
-   sdo_catch_buffer := ST_Buffer(
+   sdo_catch_buffer := public.ST_BUFFER(
        sdo_catchment
       ,50
    );
@@ -20566,9 +19545,9 @@ BEGIN
       RAISE EXCEPTION 'No results for FAC raster';
    
    END IF;
-   --RAISE WARNING 'inc area %',ST_AREA(sdo_catchment);
-   --RAISE WARNING 'fdr area % sum %',ST_AREA(ST_MinConvexHull(rast)),ST_Summary(rast);
-   --RAISE WARNING 'fac area % sum %',ST_AREA(ST_MinConvexHull(rast_fac)),ST_Summary(rast_fac);
+   --RAISE WARNING 'inc area %',public.ST_AREA(sdo_catchment);
+   --RAISE WARNING 'fdr area % sum %',public.ST_AREA(public.ST_MINCONVEXHULL(rast)),public.ST_SUMMARY(rast);
+   --RAISE WARNING 'fac area % sum %',public.ST_AREA(public.ST_MINCONVEXHULL(rast_fac)),public.ST_SUMMARY(rast_fac);
 
    --------------------------------------------------------------------------
    -- Step 70
@@ -20582,7 +19561,7 @@ BEGIN
       ,p_2d_flag              := TRUE
       ,p_polygon_mask         := ST_Buffer(sdo_catchment,-1)
    );
-   --RAISE WARNING '%',ST_ASEWKT(ST_Transform(ST_Collect(sdo_top_point,sdo_catchment),4269));
+   --RAISE WARNING '%',public.ST_ASEWKT(public.ST_TRANSFORM(public.ST_COLLECT(sdo_top_point,sdo_catchment),4269));
 
    --------------------------------------------------------------------------
    -- Step 80
@@ -20596,7 +19575,7 @@ BEGIN
    int_column_x := rec.out_columnX;
    int_row_y    := rec.out_rowY;
    --RAISE WARNING '% %',int_column_x,int_row_y;
-   --RAISE WARNING 'deepest cell %',ST_AsEWKT(ST_Transform(ST_PixelAsPoint(rast,int_column_x,int_row_y),4269));
+   --RAISE WARNING 'deepest cell %',public.ST_ASEWKT(public.ST_TRANSFORM(public.ST_PIXELASPOINT(rast,int_column_x,int_row_y),4269));
 
    --------------------------------------------------------------------------
    -- Step 90
@@ -20607,7 +19586,7 @@ BEGIN
       ,p_columnX      := int_column_x
       ,p_rowY         := int_row_y
    );
-   --RAISE WARNING '%',ST_AsEWKT(ST_Transform(sdo_downstream,4269));
+   --RAISE WARNING '%',public.ST_ASEWKT(public.ST_TRANSFORM(sdo_downstream,4269));
 
    --------------------------------------------------------------------------
    -- Step 100
@@ -20620,18 +19599,18 @@ BEGIN
    FROM
    ST_DumpPoints(sdo_downstream);
    
-   sdo_grid_point := ST_ClosestPoint(
+   sdo_grid_point := public.ST_CLOSESTPOINT(
        sdo_downstream
       ,sdo_point
    );
-   --RAISE WARNING '%',ST_AsEWKT(ST_Transform(sdo_catchment,4269));
-   --RAISE WARNING '%',ST_AsEWKT(ST_Transform(sdo_grid_point,4269));
+   --RAISE WARNING '%',public.ST_ASEWKT(public.ST_TRANSFORM(sdo_catchment,4269));
+   --RAISE WARNING '%',public.ST_ASEWKT(public.ST_TRANSFORM(sdo_grid_point,4269));
    
    --------------------------------------------------------------------------
    -- Step 110
    -- Use new grid point to split catchment
    --------------------------------------------------------------------------
-   rec := ST_WorldToRasterCoord(
+   rec := public.ST_WORLDTORASTERCOORD(
        rast
       ,sdo_grid_point
    );
@@ -20644,8 +19623,8 @@ BEGIN
    int_column_x := rec.columnx;
    int_row_y    := rec.rowy;
    --RAISE WARNING '% %',int_column_x,int_row_y;
-   --RAISE WARNING 'split point %',ST_AsEWKT(ST_Transform(ST_PixelAsPoint(rast,int_column_x,int_row_y),4269));
-   --RAISE WARNING '% %',ST_Width(rast),ST_Height(rast);
+   --RAISE WARNING 'split point %',public.ST_ASEWKT(public.ST_TRANSFORM(public.ST_PIXELASPOINT(rast,int_column_x,int_row_y),4269));
+   --RAISE WARNING '% %',public.ST_WIDTH(rast),public.ST_HEIGHT(rast);
    
    --------------------------------------------------------------------------
    -- Step 120
@@ -20656,29 +19635,29 @@ BEGIN
       ,p_row_y    := int_row_y
       ,iout_rast  := rast
    );
-   --RAISE WARNING '%',ST_AsEWKT(ST_Transform(ST_MinConvexHull(rec.iout_rast),4269));
-   --RAISE WARNING '% %',ST_Width(rec.iout_rast),ST_Height(rec.iout_rast);
+   --RAISE WARNING '%'  ,public.ST_ASEWKT(public.ST_TRANSFORM(public.ST_MINCONVEXHULL(rec.iout_rast),4269));
+   --RAISE WARNING '% %',public.ST_WIDTH(rec.iout_rast),public.ST_HEIGHT(rec.iout_rast);
    
    --------------------------------------------------------------------------
    -- Step 130
    -- Blank out all but the delineated cells (make nodata 0 for ST_Polygon)
    --------------------------------------------------------------------------
-   rast := ST_Reclass(
+   rast := public.ST_RECLASS(
        rec.iout_rast
       ,1
       ,'[0-98]:0,99:99,[100-255]:0'
       ,'8BUI'
       ,0
    );
-   --RAISE WARNING 'reclassed % %',ST_AREA(ST_MinConvexHull(rast)),ST_Summary(rast);
+   --RAISE WARNING 'reclassed % %',public.ST_AREA(public.ST_MINCONVEXHULL(rast)),public.ST_SUMMARY(rast);
    
    --------------------------------------------------------------------------
    -- Step 140
    -- Build a polygon from the remaining cells with value 99
    -- Clip the results down the original catchment size to remove padding
    --------------------------------------------------------------------------
-   sdo_results := ST_Polygon(
-       ST_Clip(
+   sdo_results := public.ST_POLYGON(
+       public.ST_CLIP(
            rast
           ,sdo_catchment
           ,255
@@ -20686,16 +19665,16 @@ BEGIN
        )
       ,1
    );
-   --RAISE WARNING '%',ST_Area(sdo_catchment);
-   --RAISE WARNING '% %',ST_Area(sdo_results),ST_AsEWKT(ST_Transform(sdo_results,4269));
+   --RAISE WARNING '%',public.ST_AREA(sdo_catchment);
+   --RAISE WARNING '% %',public.ST_AREA(sdo_results),public.ST_ASEWKT(public.ST_TRANSFORM(sdo_results,4269));
    
    --------------------------------------------------------------------------
    -- Step 150
    -- Reduce to single polygon if possible
    --------------------------------------------------------------------------
-   IF ST_NumGeometries(sdo_results) = 1
+   IF public.ST_NUMGEOMETRIES(sdo_results) = 1
    THEN
-      sdo_results := ST_GeometryN(sdo_results,1);
+      sdo_results := public.ST_GEOMETRYN(sdo_results,1);
 
    END IF;
    
@@ -20705,7 +19684,7 @@ BEGIN
    --------------------------------------------------------------------------
    IF int_original_srid <> int_raster_srid
    THEN
-      sdo_results := ST_Transform(
+      sdo_results := public.ST_TRANSFORM(
           sdo_results
          ,int_original_srid
       );
@@ -20722,17 +19701,22 @@ END;
 $BODY$ 
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.split_catchment(
-    GEOMETRY
-   ,BIGINT
-   ,VARCHAR
-) OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.split_catchment(
-    GEOMETRY
-   ,BIGINT
-   ,VARCHAR
-) TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.split_catchment';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 --******************************--
 ----- functions/top_of_flow.sql 
 
@@ -20753,22 +19737,23 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.top_of_flow(
    ,IN  p_reachcode                 VARCHAR
    ,IN  p_known_region              VARCHAR
    ,IN  p_2d_flag                   BOOLEAN  DEFAULT TRUE
-   ,IN  p_polygon_mask              GEOMETRY DEFAULT NULL
+   ,IN  p_polygon_mask              public.GEOMETRY DEFAULT NULL
 ) RETURNS GEOMETRY
 STABLE
 AS
 $BODY$ 
 DECLARE
    rec                RECORD;
-   sdo_results        GEOMETRY;
-   sdo_polygon_mask   GEOMETRY := p_polygon_mask;
-   sdo_flowline       GEOMETRY;
-   sdo_temp           GEOMETRY;
+   sdo_results        public.GEOMETRY;
+   sdo_polygon_mask   public.GEOMETRY := p_polygon_mask;
+   sdo_flowline       public.GEOMETRY;
+   sdo_temp           public.GEOMETRY;
    num_highest        NUMERIC;
    num_top_measure    NUMERIC;
    int_raster_srid    INTEGER;
    int_original_srid  INTEGER;
    boo_2d_flag        BOOLEAN := p_2d_flag;
+   str_sql            TEXT;
    
 BEGIN
 
@@ -20793,7 +19778,7 @@ BEGIN
          SELECT
           a.shape
          ,a.tomeas AS tmeasure
-         ,ST_PointN(a.shape,1)
+         ,public.ST_POINTN(a.shape,1)
          INTO
           sdo_flowline
          ,num_top_measure
@@ -20808,7 +19793,7 @@ BEGIN
          SELECT
           a.shape
          ,a.tomeas AS tmeasure
-         ,ST_PointN(a.shape,1)
+         ,public.ST_POINTN(a.shape,1)
          INTO
           sdo_flowline
          ,num_top_measure
@@ -20823,7 +19808,7 @@ BEGIN
          SELECT
           a.shape
          ,a.tomeas AS tmeasure
-         ,ST_PointN(a.shape,1)
+         ,public.ST_POINTN(a.shape,1)
          INTO
           sdo_flowline
          ,num_top_measure
@@ -20845,7 +19830,7 @@ BEGIN
       );
       int_raster_srid    := rec.out_srid;
 
-      sdo_results := ST_Transform(sdo_results,int_raster_srid);
+      sdo_results := public.ST_TRANSFORM(sdo_results,int_raster_srid);
          
    END IF;
    
@@ -20855,7 +19840,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF sdo_polygon_mask IS NOT NULL
    THEN
-      int_original_srid := ST_SRID(sdo_polygon_mask);
+      int_original_srid := public.ST_SRID(sdo_polygon_mask);
       
       IF int_original_srid = 5070
       THEN
@@ -20883,7 +19868,7 @@ BEGIN
          
       ELSE
          rec := cipsrv_nhdplus_h.determine_grid_srid(
-             p_geometry       := ST_Centroid(sdo_polygon_mask)
+             p_geometry       := public.ST_CENTROID(sdo_polygon_mask)
             ,p_known_region   := p_known_region
          );
          int_raster_srid    := rec.out_srid;
@@ -20894,7 +19879,7 @@ BEGIN
             
          END IF;
          
-         sdo_polygon_mask := ST_Transform(sdo_polygon_mask,int_raster_srid);
+         sdo_polygon_mask := public.ST_TRANSFORM(sdo_polygon_mask,int_raster_srid);
          
       END IF;
       
@@ -20908,282 +19893,61 @@ BEGIN
    THEN
       IF p_nhdplusid IS NOT NULL
       THEN
-         IF int_raster_srid = 5070
-         THEN 
+         str_sql := '
             SELECT
             a.shape
-            INTO
-            sdo_flowline
             FROM
-            cipsrv_nhdplus_h.nhdflowline_5070 a
+            cipsrv_nhdplus_h.nhdflowline_' || int_raster_srid::VARCHAR || ' a
             WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 3338
-         THEN 
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_3338 a
-            WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 26904
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_26904 a
-            WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32161
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32161 a
-            WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32655
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32655 a
-            WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32702
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32702 a
-            WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSE
-             RAISE EXCEPTION 'err';
-             
-         END IF;
+                a.nhdplusid = $1
+            AND public.ST_INTERSECTS(a.shape,$2);
+         ';
+         EXECUTE str_sql
+         INTO sdo_flowline
+         USING 
+          p_nhdplusid
+         ,sdo_polygon_mask;
          
       ELSIF p_permanent_identifier IS NOT NULL
       THEN
-         IF int_raster_srid = 5070
-         THEN 
+         str_sql := '
             SELECT
             a.shape
-            INTO
-            sdo_flowline
             FROM
-            cipsrv_nhdplus_h.nhdflowline_5070 a
+            cipsrv_nhdplus_h.nhdflowline_' || int_raster_srid::VARCHAR || ' a
             WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 3338
-         THEN 
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_3338 a
-            WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 26904
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_26904 a
-            WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32161
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32161 a
-            WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32655
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32655 a
-            WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32702
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32702 a
-            WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSE
-             RAISE EXCEPTION 'err';
-             
-         END IF;
-         
+                a.permanent_identifier = $1
+            AND public.ST_INTERSECTS(a.shape,$2)         
+         ';
+         EXECUTE str_sql
+         INTO sdo_flowline
+         USING 
+          p_permanent_identifier
+         ,sdo_polygon_mask;
+      
       ELSIF p_reachcode IS NOT NULL
       THEN
-         IF int_raster_srid = 5070
-         THEN 
+         str_sql := '
             SELECT
             a.shape
-            INTO
-            sdo_flowline
             FROM (
                SELECT
                aa.shape
                FROM
-               cipsrv_nhdplus_h.nhdflowline_5070 aa
+               cipsrv_nhdplus_h.nhdflowline_' || int_raster_srid::VARCHAR || ' aa
                WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
+                   aa.reachcode = $1
+               AND public.ST_INTERSECTS(aa.shape,$2)
                ORDER BY
                aa.tmeasure DESC
             ) a
-            LIMIT 1;
-            
-         ELSIF int_raster_srid = 3338
-         THEN 
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM (
-               SELECT
-               aa.shape
-               FROM
-               cipsrv_nhdplus_h.nhdflowline_3338 aa
-               WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
-               ORDER BY
-               aa.tmeasure DESC
-            ) a
-            LIMIT 1;
-            
-         ELSIF int_raster_srid = 26904
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM (
-               SELECT
-               aa.shape
-               FROM
-               cipsrv_nhdplus_h.nhdflowline_26904 aa
-               WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
-               ORDER BY
-               aa.tmeasure DESC
-            ) a
-            LIMIT 1;
-            
-         ELSIF int_raster_srid = 32161
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM (
-               SELECT
-               aa.shape
-               FROM
-               cipsrv_nhdplus_h.nhdflowline_32161 aa
-               WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
-               ORDER BY
-               aa.tmeasure DESC
-            ) a
-            LIMIT 1;
-            
-         ELSIF int_raster_srid = 32655
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM (
-               SELECT
-               aa.shape
-               FROM
-               cipsrv_nhdplus_h.nhdflowline_32655 aa
-               WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
-               ORDER BY
-               aa.tmeasure DESC
-            ) a
-            LIMIT 1;
-            
-         ELSIF int_raster_srid = 32702
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM (
-               SELECT
-               aa.shape
-               FROM
-               cipsrv_nhdplus_h.nhdflowline_32702 aa
-               WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
-               ORDER BY
-               aa.tmeasure DESC
-            ) a
-            LIMIT 1;
-            
-         ELSE
-             RAISE EXCEPTION 'err';
-             
-         END IF;
+            LIMIT 1         
+         ';
+         EXECUTE str_sql
+         INTO sdo_flowline
+         USING 
+          p_reachcode
+         ,sdo_polygon_mask;
 
       ELSE
          RAISE EXCEPTION 'nhdplusid, permanent_identifier or reachcode required';
@@ -21206,30 +19970,30 @@ BEGIN
       THEN
          sdo_results := NULL;
          
-      ELSIF ST_NumGeometries(sdo_flowline) = 1
+      ELSIF public.ST_NUMGEOMETRIES(sdo_flowline) = 1
       THEN
-         sdo_results := ST_StartPoint(ST_GeometryN(sdo_flowline,1));
+         sdo_results := public.ST_STARTPOINT(public.ST_GEOMETRYN(sdo_flowline,1));
          
       ELSE
          num_highest := -1;
          
-         FOR i IN 1 .. ST_NumGeometries(sdo_flowline)
+         FOR i IN 1 .. public.ST_NUMGEOMETRIES(sdo_flowline)
          LOOP
-            sdo_temp := ST_GeometryN(sdo_flowline,i);
-            IF ST_M(ST_StartPoint(sdo_temp)) > num_highest
+            sdo_temp := public.ST_GEOMETRYN(sdo_flowline,i);
+            IF public.ST_M(public.ST_STARTPOINT(sdo_temp)) > num_highest
             THEN
-               num_highest := ST_M(ST_StartPoint(sdo_temp));
+               num_highest := public.ST_M(public.ST_STARTPOINT(sdo_temp));
                
             END IF;
             
          END LOOP;
          
-         FOR i IN 1 .. ST_NumGeometries(sdo_flowline)
+         FOR i IN 1 .. public.ST_NUMGEOMETRIES(sdo_flowline)
          LOOP
-            sdo_temp := ST_GeometryN(sdo_flowline,i);
-            IF ST_M(ST_StartPoint(sdo_temp)) = num_highest
+            sdo_temp := public.ST_GEOMETRYN(sdo_flowline,i);
+            IF public.ST_M(public.ST_STARTPOINT(sdo_temp)) = num_highest
             THEN
-               sdo_results := ST_StartPoint(sdo_temp);
+               sdo_results := public.ST_STARTPOINT(sdo_temp);
                EXIT;
                
             END IF;
@@ -21256,7 +20020,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF int_original_srid <> int_raster_srid
    THEN
-      sdo_results := ST_Transform(sdo_results,int_original_srid);
+      sdo_results := public.ST_TRANSFORM(sdo_results,int_original_srid);
       
    END IF;
    
@@ -21266,7 +20030,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF boo_2d_flag
    THEN
-      RETURN ST_Force2D(sdo_results);
+      RETURN public.ST_FORCE2D(sdo_results);
       
    ELSE
       RETURN sdo_results;
