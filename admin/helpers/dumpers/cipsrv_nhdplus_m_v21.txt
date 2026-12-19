@@ -1,6 +1,0 @@
-pg_dump.exe -h $env:POSTGRSQL_HOST -p $env:POSTGRSQL_PORT`
--d $env:POSTGRSQL_DB -U cipsrv -Fc -v `
--t cipsrv_nhdplus_m.networknhdflowline `
--t cipsrv_nhdplus_m.nhdplusflow `
--t cipsrv_nhdplus_m.nonnetworknhdflowline `
--f cipsrv_nhdplus_m_v21_1.dmp

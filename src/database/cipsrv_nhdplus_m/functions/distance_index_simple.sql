@@ -10,7 +10,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.distance_index_simple(
-    IN  p_point                     GEOMETRY
+    IN  p_point                     public.GEOMETRY
    ,IN  p_fcode_allow               INTEGER[]
    ,IN  p_fcode_deny                INTEGER[]
    ,IN  p_distance_max_distkm       NUMERIC
@@ -32,7 +32,7 @@ DECLARE
    boo_limit_innetwork     BOOLEAN  := p_limit_innetwork;
    boo_limit_navigable     BOOLEAN  := p_limit_navigable;
    int_raster_srid         INTEGER;
-   sdo_input               GEOMETRY;
+   sdo_input               public.GEOMETRY;
    rec_flowline            RECORD;
    int_counter             INTEGER;
    boo_check_fcode_allow   BOOLEAN := FALSE;
@@ -46,8 +46,8 @@ BEGIN
    --------------------------------------------------------------------------
    out_return_code := 0;
    
-   IF p_point IS NULL OR ST_IsEmpty(p_point) 
-   OR ST_GeometryType(p_point) <> 'ST_Point'
+   IF p_point IS NULL OR public.ST_ISEMPTY(p_point) 
+   OR public.ST_GEOMETRYTYPE(p_point) <> 'ST_Point'
    THEN
       out_return_code    := -99;
       out_status_message := 'Input must be point geometry.';
@@ -63,14 +63,14 @@ BEGIN
    END IF;
    
    IF p_fcode_allow IS NOT NULL
-   AND array_length(p_fcode_allow,1) > 0
+   AND ARRAY_LENGTH(p_fcode_allow,1) > 0
    THEN
       boo_check_fcode_allow := TRUE;
    
    END IF;
    
    IF p_fcode_deny IS NOT NULL
-   AND array_length(p_fcode_deny,1) > 0
+   AND ARRAY_LENGTH(p_fcode_deny,1) > 0
    THEN
       boo_check_fcode_deny := TRUE;
    
@@ -110,12 +110,12 @@ BEGIN
    -- Step 30
    -- Project input point if required
    --------------------------------------------------------------------------
-   IF ST_SRID(p_point) = int_raster_srid
+   IF public.ST_SRID(p_point) = int_raster_srid
    THEN
       sdo_input := p_point;
       
    ELSE
-      sdo_input := ST_Transform(p_point,int_raster_srid);
+      sdo_input := public.ST_TRANSFORM(p_point,int_raster_srid);
       
    END IF;
 
@@ -132,9 +132,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_m.nhdflowline_5070 aa
@@ -174,9 +174,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_m.nhdflowline_3338 aa
@@ -216,9 +216,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_m.nhdflowline_26904 aa
@@ -258,9 +258,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_m.nhdflowline_32161 aa
@@ -300,9 +300,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_m.nhdflowline_32655 aa
@@ -342,9 +342,9 @@ BEGIN
       FROM (
          SELECT 
           aa.nhdplusid
-         ,ST_Distance(
-              ST_Transform(aa.shape,4326)::GEOGRAPHY
-             ,ST_Transform(sdo_input,4326)::GEOGRAPHY
+         ,public.ST_DISTANCE(
+              public.ST_TRANSFORM(aa.shape,4326)::public.GEOGRAPHY
+             ,public.ST_TRANSFORM(sdo_input,4326)::public.GEOGRAPHY
           ) / 1000 AS snap_distancekm
          FROM
          cipsrv_nhdplus_m.nhdflowline_32702 aa
@@ -414,22 +414,20 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_m.distance_index_simple(
-    GEOMETRY
-   ,INTEGER[]
-   ,INTEGER[]
-   ,NUMERIC
-   ,BOOLEAN
-   ,BOOLEAN
-   ,VARCHAR
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_m.distance_index_simple';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_m.distance_index_simple(
-    GEOMETRY
-   ,INTEGER[]
-   ,INTEGER[]
-   ,NUMERIC
-   ,BOOLEAN
-   ,BOOLEAN
-   ,VARCHAR
-) TO PUBLIC;

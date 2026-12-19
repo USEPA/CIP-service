@@ -257,12 +257,14 @@ CREATE OR REPLACE PROCEDURE cipsrv_nhdplustopo_h.load_5070(
    ,p_commit  INTEGER  DEFAULT 1000
    ,p_analyze INTEGER  DEFAULT 5000
    ,p_focus   GEOMETRY DEFAULT NULL
+   ,p_debug   BOOLEAN  DEFAULT FALSE
 )
 LANGUAGE 'plpgsql'
 AS $BODY$
 DECLARE
    rec              RECORD;
    rec2             RECORD;
+   int_cntr         INTEGER;
    int_cmt          INTEGER;
    int_anl          INTEGER;
    bad_edge         INTEGER;
@@ -271,6 +273,9 @@ DECLARE
    avoid_objs       INTEGER[];  
    boo_check        BOOLEAN;
    int_cnt          INTEGER;
+   chk_objs         INTEGER[];
+   start_time       TIMESTAMPTZ;
+   loop_duration    INTERVAL;
    
 BEGIN
 
@@ -282,16 +287,28 @@ BEGIN
    FOR i IN 1 .. 100000
    LOOP
       boo_check := FALSE;
+      chk_objs  := NULL;
+      
+      IF p_debug
+      THEN
+         start_time := CLOCK_TIMESTAMP();
+         RAISE WARNING 'starting loop at %',start_time;
+         
+         RAISE WARNING 'fetching query chunk';
+      
+      END IF;
+      
+      int_cntr := 0;
       
       <<inner>>
       FOR rec IN 
       SELECT
-      DISTINCT a.objectid
+      a.objectid
       FROM
       cipsrv_nhdplus_h.nhdpluscatchment_5070 a
       JOIN
       cipsrv_nhdplustopo_h_nhdpluscatchment_5070.edge_data b
-      ON ST_INTERSECTS(a.shape,b.geom)
+      ON a.shape && b.geom
       WHERE
           (p_vpuid = 'ALL' OR a.vpuid = p_vpuid)
       AND NOT EXISTS (SELECT 1 FROM cipsrv_nhdplustopo_h.nhdpluscatchment_5070_topo c WHERE c.objectid = a.objectid)
@@ -309,120 +326,149 @@ BEGIN
       LOOP
          boo_check := TRUE;
          
-         BEGIN
-            INSERT INTO cipsrv_nhdplustopo_h.nhdpluscatchment_5070_topo(
-               objectid, nhdplusid, sourcefc, gridcode, areasqkm, vpuid, topo_geom)
-            SELECT
-             aa.objectid
-            ,aa.nhdplusid
-            ,aa.sourcefc
-            ,aa.gridcode
-            ,aa.areasqkm
-            ,aa.vpuid
-            ,topology.toTopoGeom(
-                aa.shape
-               ,'cipsrv_nhdplustopo_h_nhdpluscatchment_5070'
-               ,1
-               ,0.001
-             )
-            FROM
-            cipsrv_nhdplus_h.nhdpluscatchment_5070 aa
-            WHERE 
-            aa.objectid = rec.objectid;
-            
-            int_cmt := int_cmt + 1;
-            int_anl := int_anl + 1;
-            
-         EXCEPTION
-            WHEN OTHERS 
+         IF rec.objectid != ALL(COALESCE(chk_objs,ARRAY[]::INT[]))
+         THEN
+            IF p_debug
             THEN
-               ROLLBACK;
+               RAISE WARNING 'processing objectid %',rec.objectid;
+            
+            END IF;
+         
+            BEGIN
+               INSERT INTO cipsrv_nhdplustopo_h.nhdpluscatchment_5070_topo(
+                  objectid, nhdplusid, sourcefc, gridcode, areasqkm, vpuid, topo_geom)
+               SELECT
+                aa.objectid
+               ,aa.nhdplusid
+               ,aa.sourcefc
+               ,aa.gridcode
+               ,aa.areasqkm
+               ,aa.vpuid
+               ,topology.toTopoGeom(
+                   aa.shape
+                  ,'cipsrv_nhdplustopo_h_nhdpluscatchment_5070'
+                  ,1
+                  ,0.001
+                )
+               FROM
+               cipsrv_nhdplus_h.nhdpluscatchment_5070 aa
+               WHERE 
+               aa.objectid = rec.objectid;
                
-               IF SQLERRM = 'index returned tuples in wrong order'
+               int_cmt  := int_cmt + 1;
+               int_anl  := int_anl + 1;
+               int_cntr := int_cntr + 1;
+               
+            EXCEPTION
+               WHEN OTHERS 
                THEN
-                  RAISE WARNING '   bouncing on tuple ordering for %',rec.objectid;
+                  ROLLBACK;
                   
-                  BEGIN
-                     INSERT INTO cipsrv_nhdplustopo_h.nhdpluscatchment_5070_topo(
-                        objectid, nhdplusid, sourcefc, gridcode, areasqkm, vpuid, topo_geom)
-                     SELECT
-                      aa.objectid
-                     ,aa.nhdplusid
-                     ,aa.sourcefc
-                     ,aa.gridcode
-                     ,aa.areasqkm
-                     ,aa.vpuid
-                     ,topology.toTopoGeom(
-                         ST_UNION(aa.shape,aa.shape)
-                        ,'cipsrv_nhdplustopo_h_nhdpluscatchment_5070'
-                        ,1
-                        ,0.001
-                      )
-                     FROM
-                     cipsrv_nhdplus_h.nhdpluscatchment_5070 aa
-                     WHERE
-                     aa.objectid = rec.objectid;
+                  IF SQLERRM = 'index returned tuples in wrong order'
+                  THEN
+                     RAISE WARNING '   bouncing on tuple ordering for %',rec.objectid;
                      
-                     int_cmt := int_cmt + 1;
-                     int_anl := int_anl + 1;
-                  
-                  EXCEPTION
-                     WHEN OTHERS 
-                     THEN
-                        ROLLBACK;
-                        
-                        RAISE WARNING '   unable to bounce, will skip %',rec.objectid;
-                        avoid_objs := ARRAY_APPEND(avoid_objs,rec.objectid);
+                     BEGIN
+                        INSERT INTO cipsrv_nhdplustopo_h.nhdpluscatchment_5070_topo(
+                           objectid, nhdplusid, sourcefc, gridcode, areasqkm, vpuid, topo_geom)
+                        SELECT
+                         aa.objectid
+                        ,aa.nhdplusid
+                        ,aa.sourcefc
+                        ,aa.gridcode
+                        ,aa.areasqkm
+                        ,aa.vpuid
+                        ,topology.toTopoGeom(
+                            ST_UNION(aa.shape,aa.shape)
+                           ,'cipsrv_nhdplustopo_h_nhdpluscatchment_5070'
+                           ,1
+                           ,0.001
+                         )
+                        FROM
+                        cipsrv_nhdplus_h.nhdpluscatchment_5070 aa
+                        WHERE
+                        aa.objectid = rec.objectid;
                         
                         int_cmt := int_cmt + 1;
                         int_anl := int_anl + 1;
                      
-                  END;
+                     EXCEPTION
+                        WHEN OTHERS 
+                        THEN
+                           ROLLBACK;
+                           
+                           RAISE WARNING '   unable to bounce, will skip %',rec.objectid;
+                           avoid_objs := ARRAY_APPEND(avoid_objs,rec.objectid);
+                           
+                           int_cmt := int_cmt + 1;
+                           int_anl := int_anl + 1;
+                        
+                     END;
+                     
+                  ELSIF SQLERRM = 'Second line start point too far from first line end point'
+                  THEN
+                     RAISE WARNING '   point distance issue with objectid %, will avoid', rec.objectid;
+                     avoid_objs := ARRAY_APPEND(avoid_objs,rec.objectid);
+                     
+                     int_cmt := int_cmt + 1;
+                     int_anl := int_anl + 1;
+                     
+                  ELSE
+                     RAISE WARNING '%',SQLERRM;
+                     bad_edge := (SPLIT_PART(SQLERRM,' ',-1))::INTEGER;
+                     RAISE WARNING 'bad edge: % for objectid %',bad_edge,rec.objectid;
+                     CALL cipsrv_epageofab_h.unravel_topology(bad_edge,tmp_objs);
+                     avoid_objs := ARRAY_CAT(avoid_objs,tmp_objs);
+                     avoid_objs := ARRAY_APPEND(avoid_objs,rec.objectid);
                   
-               ELSIF SQLERRM = 'Second line start point too far from first line end point'
-               THEN
-                  RAISE WARNING '   point distance issue with objectid %, will avoid', rec.objectid;
-                  avoid_objs := ARRAY_APPEND(avoid_objs,rec.objectid);
+                  END IF;
                   
-                  int_cmt := int_cmt + 1;
-                  int_anl := int_anl + 1;
-                  
-               ELSE
-                  RAISE WARNING '%',SQLERRM;
-                  bad_edge := (SPLIT_PART(SQLERRM,' ',-1))::INTEGER;
-                  RAISE WARNING 'bad edge: % for objectid %',bad_edge,rec.objectid;
-                  CALL cipsrv_epageofab_h.unravel_topology(bad_edge,tmp_objs);
-                  avoid_objs := ARRAY_CAT(avoid_objs,tmp_objs);
-                  avoid_objs := ARRAY_APPEND(avoid_objs,rec.objectid);
-               
-               END IF;
-               
-         END;
-         
-         IF int_anl >= p_analyze
-         THEN
-            COMMIT;
-            RAISE WARNING '   committing and analyzing %', int_anl;
-            EXECUTE 'ANALYZE cipsrv_nhdplustopo_h_nhdpluscatchment_5070.edge_data';
-            EXECUTE 'ANALYZE cipsrv_nhdplustopo_h_nhdpluscatchment_5070.face';
-            int_cmt := 0;
-            int_anl := 0;
+            END;
             
-         ELSE         
-            IF int_cmt >= p_commit
+            IF int_anl >= p_analyze
             THEN
                COMMIT;
-               RAISE WARNING '   commiting %',int_cmt;
+               RAISE WARNING '   committing and analyzing %', int_anl;
+               EXECUTE 'ANALYZE cipsrv_nhdplustopo_h_nhdpluscatchment_5070.edge_data';
+               EXECUTE 'ANALYZE cipsrv_nhdplustopo_h_nhdpluscatchment_5070.face';
                int_cmt := 0;
+               int_anl := 0;
+               
+            ELSE         
+               IF int_cmt >= p_commit
+               THEN
+                  COMMIT;
+                  RAISE WARNING '   commiting %',int_cmt;
+                  int_cmt := 0;
+                  
+               END IF;
                
             END IF;
+
+            chk_objs := ARRAY_APPEND(chk_objs,rec.objectid);
             
-         END IF;        
-         
+         END IF;
+
       END LOOP;
+      
+      IF p_debug AND int_cntr > 0
+      THEN
+         loop_duration := CLOCK_TIMESTAMP() - start_time;
+         RAISE WARNING 'loop inserted % topo features over % seconds (%)'
+            ,int_cntr
+            ,EXTRACT(EPOCH FROM loop_duration)
+            ,ROUND(EXTRACT(EPOCH FROM loop_duration)/int_cntr::NUMERIC,3);
+      
+      END IF;
        
       IF NOT boo_check
-      THEN
+      THEN         
+         IF p_debug
+         THEN
+            RAISE WARNING 'selecting and processing new seed';
+         
+         END IF;
+         
          INSERT INTO cipsrv_nhdplustopo_h.nhdpluscatchment_5070_topo(
             objectid, nhdplusid, sourcefc, gridcode, areasqkm, vpuid, topo_geom)
          SELECT

@@ -10,7 +10,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.snapflowline2geojson(
-    IN  p_input                        cipsrv_nhdplus_m.snapflowline
+    IN  p_input  cipsrv_nhdplus_m.snapflowline
 ) RETURNS JSONB
 IMMUTABLE
 AS $BODY$ 
@@ -19,7 +19,7 @@ BEGIN
 
    RETURN JSONB_BUILD_OBJECT(
        'type'                ,'Feature'
-      ,'geometry'            ,ST_AsGeoJSON(ST_Transform(p_input.shape,4326))::JSONB
+      ,'geometry'            ,public.ST_ASGEOJSON(public.ST_TRANSFORM(p_input.shape,4326))::JSONB
       ,'properties'          ,JSONB_BUILD_OBJECT(
           'permanent_identifier'       ,p_input.permanent_identifier
          ,'fdate'                      ,p_input.fdate
@@ -51,10 +51,20 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_m.snapflowline2geojson(
-    cipsrv_nhdplus_m.snapflowline
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_m.snapflowline2geojson';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_m.snapflowline2geojson(
-    cipsrv_nhdplus_m.snapflowline
-) TO PUBLIC;

@@ -15,22 +15,23 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.top_of_flow(
    ,IN  p_reachcode                 VARCHAR
    ,IN  p_known_region              VARCHAR
    ,IN  p_2d_flag                   BOOLEAN  DEFAULT TRUE
-   ,IN  p_polygon_mask              GEOMETRY DEFAULT NULL
+   ,IN  p_polygon_mask              public.GEOMETRY DEFAULT NULL
 ) RETURNS GEOMETRY
 STABLE
 AS
 $BODY$ 
 DECLARE
    rec                RECORD;
-   sdo_results        GEOMETRY;
-   sdo_polygon_mask   GEOMETRY := p_polygon_mask;
-   sdo_flowline       GEOMETRY;
-   sdo_temp           GEOMETRY;
+   sdo_results        public.GEOMETRY;
+   sdo_polygon_mask   public.GEOMETRY := p_polygon_mask;
+   sdo_flowline       public.GEOMETRY;
+   sdo_temp           public.GEOMETRY;
    num_highest        NUMERIC;
    num_top_measure    NUMERIC;
    int_raster_srid    INTEGER;
    int_original_srid  INTEGER;
    boo_2d_flag        BOOLEAN := p_2d_flag;
+   str_sql            TEXT;
    
 BEGIN
 
@@ -55,7 +56,7 @@ BEGIN
          SELECT
           a.shape
          ,a.tomeas AS tmeasure
-         ,ST_PointN(a.shape,1)
+         ,public.ST_POINTN(a.shape,1)
          INTO
           sdo_flowline
          ,num_top_measure
@@ -70,7 +71,7 @@ BEGIN
          SELECT
           a.shape
          ,a.tomeas AS tmeasure
-         ,ST_PointN(a.shape,1)
+         ,public.ST_POINTN(a.shape,1)
          INTO
           sdo_flowline
          ,num_top_measure
@@ -85,7 +86,7 @@ BEGIN
          SELECT
           a.shape
          ,a.tomeas AS tmeasure
-         ,ST_PointN(a.shape,1)
+         ,public.ST_POINTN(a.shape,1)
          INTO
           sdo_flowline
          ,num_top_measure
@@ -107,7 +108,7 @@ BEGIN
       );
       int_raster_srid    := rec.out_srid;
 
-      sdo_results := ST_Transform(sdo_results,int_raster_srid);
+      sdo_results := public.ST_TRANSFORM(sdo_results,int_raster_srid);
          
    END IF;
    
@@ -117,7 +118,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF sdo_polygon_mask IS NOT NULL
    THEN
-      int_original_srid := ST_SRID(sdo_polygon_mask);
+      int_original_srid := public.ST_SRID(sdo_polygon_mask);
       
       IF int_original_srid = 5070
       THEN
@@ -145,7 +146,7 @@ BEGIN
          
       ELSE
          rec := cipsrv_nhdplus_h.determine_grid_srid(
-             p_geometry       := ST_Centroid(sdo_polygon_mask)
+             p_geometry       := public.ST_CENTROID(sdo_polygon_mask)
             ,p_known_region   := p_known_region
          );
          int_raster_srid    := rec.out_srid;
@@ -156,7 +157,7 @@ BEGIN
             
          END IF;
          
-         sdo_polygon_mask := ST_Transform(sdo_polygon_mask,int_raster_srid);
+         sdo_polygon_mask := public.ST_TRANSFORM(sdo_polygon_mask,int_raster_srid);
          
       END IF;
       
@@ -170,282 +171,61 @@ BEGIN
    THEN
       IF p_nhdplusid IS NOT NULL
       THEN
-         IF int_raster_srid = 5070
-         THEN 
+         str_sql := '
             SELECT
             a.shape
-            INTO
-            sdo_flowline
             FROM
-            cipsrv_nhdplus_h.nhdflowline_5070 a
+            cipsrv_nhdplus_h.nhdflowline_' || int_raster_srid::VARCHAR || ' a
             WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 3338
-         THEN 
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_3338 a
-            WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 26904
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_26904 a
-            WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32161
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32161 a
-            WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32655
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32655 a
-            WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32702
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32702 a
-            WHERE
-                a.nhdplusid = p_nhdplusid
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSE
-             RAISE EXCEPTION 'err';
-             
-         END IF;
+                a.nhdplusid = $1
+            AND public.ST_INTERSECTS(a.shape,$2);
+         ';
+         EXECUTE str_sql
+         INTO sdo_flowline
+         USING 
+          p_nhdplusid
+         ,sdo_polygon_mask;
          
       ELSIF p_permanent_identifier IS NOT NULL
       THEN
-         IF int_raster_srid = 5070
-         THEN 
+         str_sql := '
             SELECT
             a.shape
-            INTO
-            sdo_flowline
             FROM
-            cipsrv_nhdplus_h.nhdflowline_5070 a
+            cipsrv_nhdplus_h.nhdflowline_' || int_raster_srid::VARCHAR || ' a
             WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 3338
-         THEN 
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_3338 a
-            WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 26904
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_26904 a
-            WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32161
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32161 a
-            WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32655
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32655 a
-            WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSIF int_raster_srid = 32702
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM
-            cipsrv_nhdplus_h.nhdflowline_32702 a
-            WHERE
-                a.permanent_identifier = p_permanent_identifier
-            AND ST_Intersects(a.shape,sdo_polygon_mask);
-            
-         ELSE
-             RAISE EXCEPTION 'err';
-             
-         END IF;
-         
+                a.permanent_identifier = $1
+            AND public.ST_INTERSECTS(a.shape,$2)         
+         ';
+         EXECUTE str_sql
+         INTO sdo_flowline
+         USING 
+          p_permanent_identifier
+         ,sdo_polygon_mask;
+      
       ELSIF p_reachcode IS NOT NULL
       THEN
-         IF int_raster_srid = 5070
-         THEN 
+         str_sql := '
             SELECT
             a.shape
-            INTO
-            sdo_flowline
             FROM (
                SELECT
                aa.shape
                FROM
-               cipsrv_nhdplus_h.nhdflowline_5070 aa
+               cipsrv_nhdplus_h.nhdflowline_' || int_raster_srid::VARCHAR || ' aa
                WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
+                   aa.reachcode = $1
+               AND public.ST_INTERSECTS(aa.shape,$2)
                ORDER BY
                aa.tmeasure DESC
             ) a
-            LIMIT 1;
-            
-         ELSIF int_raster_srid = 3338
-         THEN 
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM (
-               SELECT
-               aa.shape
-               FROM
-               cipsrv_nhdplus_h.nhdflowline_3338 aa
-               WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
-               ORDER BY
-               aa.tmeasure DESC
-            ) a
-            LIMIT 1;
-            
-         ELSIF int_raster_srid = 26904
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM (
-               SELECT
-               aa.shape
-               FROM
-               cipsrv_nhdplus_h.nhdflowline_26904 aa
-               WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
-               ORDER BY
-               aa.tmeasure DESC
-            ) a
-            LIMIT 1;
-            
-         ELSIF int_raster_srid = 32161
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM (
-               SELECT
-               aa.shape
-               FROM
-               cipsrv_nhdplus_h.nhdflowline_32161 aa
-               WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
-               ORDER BY
-               aa.tmeasure DESC
-            ) a
-            LIMIT 1;
-            
-         ELSIF int_raster_srid = 32655
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM (
-               SELECT
-               aa.shape
-               FROM
-               cipsrv_nhdplus_h.nhdflowline_32655 aa
-               WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
-               ORDER BY
-               aa.tmeasure DESC
-            ) a
-            LIMIT 1;
-            
-         ELSIF int_raster_srid = 32702
-         THEN
-            SELECT
-            a.shape
-            INTO
-            sdo_flowline
-            FROM (
-               SELECT
-               aa.shape
-               FROM
-               cipsrv_nhdplus_h.nhdflowline_32702 aa
-               WHERE
-                   aa.reachcode = p_reachcode
-               AND ST_Intersects(aa.shape,sdo_polygon_mask)
-               ORDER BY
-               aa.tmeasure DESC
-            ) a
-            LIMIT 1;
-            
-         ELSE
-             RAISE EXCEPTION 'err';
-             
-         END IF;
+            LIMIT 1         
+         ';
+         EXECUTE str_sql
+         INTO sdo_flowline
+         USING 
+          p_reachcode
+         ,sdo_polygon_mask;
 
       ELSE
          RAISE EXCEPTION 'nhdplusid, permanent_identifier or reachcode required';
@@ -468,30 +248,30 @@ BEGIN
       THEN
          sdo_results := NULL;
          
-      ELSIF ST_NumGeometries(sdo_flowline) = 1
+      ELSIF public.ST_NUMGEOMETRIES(sdo_flowline) = 1
       THEN
-         sdo_results := ST_StartPoint(ST_GeometryN(sdo_flowline,1));
+         sdo_results := public.ST_STARTPOINT(public.ST_GEOMETRYN(sdo_flowline,1));
          
       ELSE
          num_highest := -1;
          
-         FOR i IN 1 .. ST_NumGeometries(sdo_flowline)
+         FOR i IN 1 .. public.ST_NUMGEOMETRIES(sdo_flowline)
          LOOP
-            sdo_temp := ST_GeometryN(sdo_flowline,i);
-            IF ST_M(ST_StartPoint(sdo_temp)) > num_highest
+            sdo_temp := public.ST_GEOMETRYN(sdo_flowline,i);
+            IF public.ST_M(public.ST_STARTPOINT(sdo_temp)) > num_highest
             THEN
-               num_highest := ST_M(ST_StartPoint(sdo_temp));
+               num_highest := public.ST_M(public.ST_STARTPOINT(sdo_temp));
                
             END IF;
             
          END LOOP;
          
-         FOR i IN 1 .. ST_NumGeometries(sdo_flowline)
+         FOR i IN 1 .. public.ST_NUMGEOMETRIES(sdo_flowline)
          LOOP
-            sdo_temp := ST_GeometryN(sdo_flowline,i);
-            IF ST_M(ST_StartPoint(sdo_temp)) = num_highest
+            sdo_temp := public.ST_GEOMETRYN(sdo_flowline,i);
+            IF public.ST_M(public.ST_STARTPOINT(sdo_temp)) = num_highest
             THEN
-               sdo_results := ST_StartPoint(sdo_temp);
+               sdo_results := public.ST_STARTPOINT(sdo_temp);
                EXIT;
                
             END IF;
@@ -518,7 +298,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF int_original_srid <> int_raster_srid
    THEN
-      sdo_results := ST_Transform(sdo_results,int_original_srid);
+      sdo_results := public.ST_TRANSFORM(sdo_results,int_original_srid);
       
    END IF;
    
@@ -528,7 +308,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF boo_2d_flag
    THEN
-      RETURN ST_Force2D(sdo_results);
+      RETURN public.ST_FORCE2D(sdo_results);
       
    ELSE
       RETURN sdo_results;

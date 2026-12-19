@@ -11,7 +11,7 @@ END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.generic_common_mbr(
    IN  p_input  VARCHAR
-) RETURNS GEOMETRY 
+) RETURNS public.GEOMETRY 
 IMMUTABLE
 AS
 $BODY$ 
@@ -27,27 +27,27 @@ BEGIN
    'NM','NV','NY','OH','OK','OR','PA','RI','SC','SD',
    'TN','TX','UT','VA','VT','WA','WI','WV','WY')
    THEN
-      RETURN public.ST_PolygonFromText('POLYGON((-128.0 20.2,-64.0 20.2,-64.0 52.0,-128.0 52.0,-128.0 20.2))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_POLYGONFROMTEXT('POLYGON((-128.0 20.2,-64.0 20.2,-64.0 52.0,-128.0 52.0,-128.0 20.2))',4326)::public.GEOGRAPHY;
       
    ELSIF str_input IN ('3338','AK','ALASKA')
    THEN
-      RETURN public.ST_MPolyFromText('MULTIPOLYGON(((-180 48,-128 48,-128 90,-180 90,-180 48)),((168 48,180 48,180 90,168 90,168 48)))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_MPOLYFROMTEXT('MULTIPOLYGON(((-180 48,-128 48,-128 90,-180 90,-180 48)),((168 48,180 48,180 90,168 90,168 48)))',4326)::public.GEOGRAPHY;
       
    ELSIF str_input IN ('26904','HI','HAWAII')
    THEN
-      RETURN public.ST_PolygonFromText('POLYGON((-180.0 10.0,-146.0 10.0,-146.0 35.0,-180.0 35.0,-180.0 10.0))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_POLYGONFROMTEXT('POLYGON((-180.0 10.0,-146.0 10.0,-146.0 35.0,-180.0 35.0,-180.0 10.0))',4326)::public.GEOGRAPHY;
       
    ELSIF str_input IN ('32161','PR','VI','PR/VI','PRVI')
    THEN
-      RETURN public.ST_PolygonFromText('POLYGON((-69.0 16.0,-63.0 16.0,-63.0 20.0,-69.0 20.0,-69.0 16.0))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_POLYGONFROMTEXT('POLYGON((-69.0 16.0,-63.0 16.0,-63.0 20.0,-69.0 20.0,-69.0 16.0))',4326)::public.GEOGRAPHY;
    
    ELSIF str_input IN ('32655','GUMP','GUAM','MP','GU')
    THEN
-      RETURN public.ST_PolyFromText('POLYGON((136.0 8.0,154.0 8.0,154.0 25.0,136.0 25.0,136.0 8.0))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_POLYFROMTEXT('POLYGON((136.0 8.0,154.0 8.0,154.0 25.0,136.0 25.0,136.0 8.0))',4326)::public.GEOGRAPHY;
          
    ELSIF str_input IN ('32702','SAMOA','AS')
    THEN
-      RETURN public.ST_PolyFromText('POLYGON((-178.0 -20.0, -163.0 -20.0, -163.0 -5.0, -178.0 -5.0, -178.0 -20.0))',4326)::public.GEOGRAPHY;
+      RETURN public.ST_POLYFROMTEXT('POLYGON((-178.0 -20.0, -163.0 -20.0, -163.0 -5.0, -178.0 -5.0, -178.0 -20.0))',4326)::public.GEOGRAPHY;
         
    ELSE
       RAISE EXCEPTION 'unknown generic mbr code';

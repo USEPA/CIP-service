@@ -8,7 +8,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.query_generic_common_mbr(
-   IN  p_input  GEOMETRY
+   IN  p_input  public.GEOMETRY
 ) RETURNS VARCHAR
 IMMUTABLE
 AS
@@ -24,47 +24,47 @@ BEGIN
       
    END IF;
    
-   sdo_point := public.ST_Transform(
-       public.ST_PointOnSurface(p_input)
+   sdo_point := public.ST_TRANSFORM(
+       public.ST_POINTONSURFACE(p_input)
       ,4326
    )::public.GEOGRAPHY;
    
-   IF public.ST_Intersects(
+   IF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_m.generic_common_mbr('CONUS')
    )
    THEN
       RETURN 'CONUS';
       
-   ELSIF public.ST_Intersects(
+   ELSIF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_m.generic_common_mbr('HI')
    )
    THEN
       RETURN 'HI';
       
-   ELSIF public.ST_Intersects(
+   ELSIF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_m.generic_common_mbr('PRVI')
    )
    THEN
       RETURN 'PRVI';
       
-   ELSIF public.ST_Intersects(
+   ELSIF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_m.generic_common_mbr('AK')
    )
    THEN
       RETURN 'AK';
       
-   ELSIF public.ST_Intersects(
+   ELSIF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_m.generic_common_mbr('GUMP')
    )
    THEN
       RETURN 'GUMP';
       
-   ELSIF public.ST_Intersects(
+   ELSIF public.ST_INTERSECTS(
        sdo_point
       ,cipsrv_nhdplus_m.generic_common_mbr('SAMOA')
    )

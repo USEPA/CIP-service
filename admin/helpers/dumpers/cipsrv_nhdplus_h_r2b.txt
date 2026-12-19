@@ -1,4 +1,4 @@
-pg_dump.exe -h $env:POSTGRSQL_HOST -p $env:POSTGRSQL_PORT`
+pg_dump.exe -h $env:POSTGRSQL_HOST -p $env:POSTGRSQL_PORT `
 -d $env:POSTGRSQL_DB -U cipsrv -Fc -v       `
 -t cipsrv_nhdplus_h.nhdpluscumdivnlcd2011   `
 -t cipsrv_nhdplus_h.nhdpluscumdivprecipma   `
@@ -98,4 +98,4 @@ pg_dump.exe -h $env:POSTGRSQL_HOST -p $env:POSTGRSQL_PORT`
 -t cipsrv_nhdplus_h.nhdplusincrtempmm10     `
 -t cipsrv_nhdplus_h.nhdplusincrtempmm11     `
 -t cipsrv_nhdplus_h.nhdplusincrtempmm12     `
--f cipsrv_nhdplus_h_betac_2.dmp
+-f cipsrv_nhdplus_h_r2c_2.dmp

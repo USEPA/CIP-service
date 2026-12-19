@@ -8,10 +8,10 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.index_point_simple(
-    IN  p_geometry                GEOMETRY
+    IN  p_geometry                public.GEOMETRY
    ,IN  p_known_region            VARCHAR
    ,IN  p_permid_joinkey          UUID
-   ,IN  p_permid_geometry         GEOMETRY
+   ,IN  p_permid_geometry         public.GEOMETRY
    ,IN  p_statesplit              INTEGER DEFAULT NULL
    ,OUT out_known_region          VARCHAR
    ,OUT out_return_code           INTEGER
@@ -22,8 +22,8 @@ AS $BODY$
 DECLARE
    rec                    RECORD;
    int_srid               INTEGER;
-   geom_input             GEOMETRY;
-   permid_geometry        GEOMETRY;
+   geom_input             public.GEOMETRY;
+   permid_geometry        public.GEOMETRY;
    int_splitselector      INTEGER;
    int_count              INTEGER;
 
@@ -61,8 +61,8 @@ BEGIN
    ----------------------------------------------------------------------------
    IF out_known_region = '5070'
    THEN
-      geom_input      := ST_Transform(p_geometry,5070);
-      permid_geometry := ST_Transform(p_permid_geometry,5070);
+      geom_input      := public.ST_TRANSFORM(p_geometry,5070);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,5070);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -79,7 +79,7 @@ BEGIN
       cipsrv_nhdplus_m.catchment_5070 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -87,8 +87,8 @@ BEGIN
 
    ELSIF out_known_region = '3338'
    THEN
-      geom_input      := ST_Transform(p_geometry,3338);
-      permid_geometry := ST_Transform(p_permid_geometry,3338);
+      geom_input      := public.ST_TRANSFORM(p_geometry,3338);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,3338);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -105,7 +105,7 @@ BEGIN
       cipsrv_nhdplus_m.catchment_3338 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -113,8 +113,8 @@ BEGIN
 
    ELSIF out_known_region = '26904'
    THEN
-      geom_input      := ST_Transform(p_geometry,26904);
-      permid_geometry := ST_Transform(p_permid_geometry,26904);
+      geom_input      := public.ST_TRANSFORM(p_geometry,26904);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,26904);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -131,7 +131,7 @@ BEGIN
       cipsrv_nhdplus_m.catchment_26904 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -139,8 +139,8 @@ BEGIN
 
    ELSIF out_known_region = '32161'
    THEN
-      geom_input      := ST_Transform(p_geometry,32161);
-      permid_geometry := ST_Transform(p_permid_geometry,32161);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32161);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32161);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -157,7 +157,7 @@ BEGIN
       cipsrv_nhdplus_m.catchment_32161 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -165,8 +165,8 @@ BEGIN
 
    ELSIF out_known_region = '32655'
    THEN
-      geom_input      := ST_Transform(p_geometry,32655);
-      permid_geometry := ST_Transform(p_permid_geometry,32655);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32655);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32655);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -183,7 +183,7 @@ BEGIN
       cipsrv_nhdplus_m.catchment_32655 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )
@@ -191,8 +191,8 @@ BEGIN
 
    ELSIF out_known_region = '32702'
    THEN
-      geom_input      := ST_Transform(p_geometry,32702);
-      permid_geometry := ST_Transform(p_permid_geometry,32702);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32702);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32702);
 
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -209,7 +209,7 @@ BEGIN
       cipsrv_nhdplus_m.catchment_32702 a
       WHERE
           a.statesplit IN (0,int_splitselector)
-      AND ST_Intersects(
+      AND public.ST_INTERSECTS(
           a.shape
          ,geom_input
       )

@@ -12,8 +12,10 @@ END$$;
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.load_topo_catchment(
     IN  p_grid_srid               INTEGER
    ,IN  p_catchment_count         INTEGER DEFAULT NULL
+   ,IN  p_reference_id            BIGINT  DEFAULT NULL
+   ,IN  p_debug                   BOOLEAN DEFAULT FALSE
    ,OUT out_total_areasqkm        NUMERIC
-   ,OUT out_geometry              GEOMETRY
+   ,OUT out_geometry              public.GEOMETRY
    ,OUT out_return_code           INTEGER
    ,OUT out_status_message        VARCHAR
 )
@@ -21,14 +23,16 @@ VOLATILE
 AS $BODY$ 
 DECLARE
    rec               RECORD;
-   ary_edges         INTEGER[];
-   ary_rings         INTEGER[];
+   ary_edges         BIGINT[];
+   ary_rings         BIGINT[];
    int_edge_count    INTEGER;
-   sdo_ring          GEOMETRY;
+   sdo_ring          public.GEOMETRY;
    int_sanity        INTEGER;
-   ary_polygons      GEOMETRY[];
-   ary_holes         GEOMETRY[];
+   ary_polygons      public.GEOMETRY[];
+   ary_holes         public.GEOMETRY[];
    boo_running       BOOLEAN;
+   str_sql           TEXT;
+   int_count         INTEGER;
    
 BEGIN
 
@@ -42,11 +46,11 @@ BEGIN
       
    ELSE
       CREATE TEMPORARY TABLE tmp_delineation_edges(
-          edge_id        INTEGER 
+          edge_id        BIGINT 
          ,interior_side  VARCHAR(1)
-         ,start_node_id  INTEGER
-         ,end_node_id    INTEGER
-         ,shape          GEOMETRY 
+         ,start_node_id  BIGINT
+         ,end_node_id    BIGINT
+         ,shape          public.GEOMETRY 
          ,touch_count    INTEGER
       );
 
@@ -71,9 +75,9 @@ BEGIN
       
    ELSE
       CREATE TEMPORARY TABLE tmp_delineation_rings(
-          ring_id        INTEGER
+          ring_id        BIGINT
          ,ring_type      VARCHAR(1)
-         ,shape          GEOMETRY
+         ,shape          public.GEOMETRY
       );
 
       CREATE UNIQUE INDEX tmp_delineation_rings_pk
@@ -91,7 +95,7 @@ BEGIN
       
    ELSE
       CREATE TEMPORARY TABLE tmp_delineation_faces(
-          face_id        INTEGER
+          face_id        BIGINT
       );
 
       CREATE UNIQUE INDEX tmp_delineation_faces_pk
@@ -102,21 +106,20 @@ BEGIN
    ----------------------------------------------------------------------------
    -- Step 40
    -- Load the edges into temporary table
-   ----------------------------------------------------------------------------   
-   IF p_grid_srid = 5070
-   THEN
+   ----------------------------------------------------------------------------  
+   str_sql := '
       INSERT INTO tmp_delineation_faces(
          face_id
       )
       SELECT 
       a.element_id 
       FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_5070.relation a 
+      cipsrv_nhdplustopo_m_nhdpluscatchment_' || p_grid_srid::VARCHAR || '.relation a 
       JOIN (   
          SELECT 
          aa.topo_geom 
          FROM 
-         cipsrv_nhdplustopo_m.catchment_5070_topo aa 
+         cipsrv_nhdplustopo_m.nhdpluscatchment_' || p_grid_srid::VARCHAR || '_topo aa 
          JOIN
          tmp_catchments bb
          ON
@@ -127,244 +130,17 @@ BEGIN
       a.topogeo_id = (b.topo_geom).id 
       WHERE 
       a.element_type = 3
-      ON CONFLICT DO NOTHING;
-
-      INSERT INTO tmp_delineation_edges(
-          edge_id
-         ,interior_side
-         ,start_node_id
-         ,end_node_id
-         ,shape
-         ,touch_count
-      )
-      SELECT
-       a1.edge_id
-      ,'L'
-      ,a1.start_node
-      ,a1.end_node
-      ,a1.geom
-      ,0
-      FROM
-      cipsrv_nhdplustopo_m_catchment_fabric_5070.edge_data a1 
-      WHERE 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
-      UNION ALL SELECT 
-       a2.edge_id
-      ,'R'
-      ,a2.start_node
-      ,a2.end_node
-      ,a2.geom
-      ,0
-      FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_5070.edge_data a2 
-      WHERE 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
-
-   ELSIF p_grid_srid = 3338
-   THEN
-      INSERT INTO tmp_delineation_faces(
-         face_id
-      )
-      SELECT 
-      a.element_id 
-      FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_3338.relation a 
-      JOIN (   
-         SELECT 
-         aa.topo_geom 
-         FROM 
-         cipsrv_nhdplustopo_m.catchment_3338_topo aa 
-         JOIN
-         tmp_catchments bb
-         ON
-         aa.nhdplusid = bb.nhdplusid
-      ) b 
-      ON 
-      a.layer_id = (b.topo_geom).layer_id AND 
-      a.topogeo_id = (b.topo_geom).id 
-      WHERE 
-      a.element_type = 3
-      ON CONFLICT DO NOTHING;
-
-      INSERT INTO tmp_delineation_edges(
-          edge_id
-         ,interior_side
-         ,start_node_id
-         ,end_node_id
-         ,shape
-         ,touch_count
-      )
-      SELECT
-       a1.edge_id
-      ,'L'
-      ,a1.start_node
-      ,a1.end_node
-      ,a1.geom
-      ,0
-      FROM
-      cipsrv_nhdplustopo_m_catchment_fabric_3338.edge_data a1 
-      WHERE 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
-      UNION ALL SELECT 
-       a2.edge_id
-      ,'R'
-      ,a2.start_node
-      ,a2.end_node
-      ,a2.geom
-      ,0
-      FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_3338.edge_data a2 
-      WHERE 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
-
-   ELSIF p_grid_srid = 26904
-   THEN
-      INSERT INTO tmp_delineation_faces(
-         face_id
-      )
-      SELECT 
-      a.element_id 
-      FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_26904.relation a 
-      JOIN (   
-         SELECT 
-         aa.topo_geom 
-         FROM 
-         cipsrv_nhdplustopo_m.catchment_26904_topo aa 
-         JOIN
-         tmp_catchments bb
-         ON
-         aa.nhdplusid = bb.nhdplusid
-      ) b 
-      ON 
-      a.layer_id = (b.topo_geom).layer_id AND 
-      a.topogeo_id = (b.topo_geom).id 
-      WHERE 
-      a.element_type = 3
-      ON CONFLICT DO NOTHING;
-      
-      INSERT INTO tmp_delineation_edges(
-          edge_id
-         ,interior_side
-         ,start_node_id
-         ,end_node_id
-         ,shape
-         ,touch_count
-      )
-      SELECT
-       a1.edge_id
-      ,'L'
-      ,a1.start_node
-      ,a1.end_node
-      ,a1.geom
-      ,0
-      FROM
-      cipsrv_nhdplustopo_m_catchment_fabric_26904.edge_data a1 
-      WHERE 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
-      UNION ALL SELECT 
-       a2.edge_id
-      ,'R'
-      ,a2.start_node
-      ,a2.end_node
-      ,a2.geom
-      ,0
-      FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_26904.edge_data a2 
-      WHERE 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
-      
-   ELSIF p_grid_srid = 32161
-   THEN
-      INSERT INTO tmp_delineation_faces(
-         face_id
-      )
-      SELECT 
-      a.element_id 
-      FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_32161.relation a 
-      JOIN (   
-         SELECT 
-         aa.topo_geom 
-         FROM 
-         cipsrv_nhdplustopo_m.catchment_32161_topo aa 
-         JOIN
-         tmp_catchments bb
-         ON
-         aa.nhdplusid = bb.nhdplusid
-      ) b 
-      ON 
-      a.layer_id = (b.topo_geom).layer_id AND 
-      a.topogeo_id = (b.topo_geom).id 
-      WHERE 
-      a.element_type = 3
-      ON CONFLICT DO NOTHING;
-      
-      INSERT INTO tmp_delineation_edges(
-          edge_id
-         ,interior_side
-         ,start_node_id
-         ,end_node_id
-         ,shape
-         ,touch_count
-      )
-      SELECT
-       a1.edge_id
-      ,'L'
-      ,a1.start_node
-      ,a1.end_node
-      ,a1.geom
-      ,0
-      FROM
-      cipsrv_nhdplustopo_m_catchment_fabric_32161.edge_data a1 
-      WHERE 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
-      UNION ALL SELECT 
-       a2.edge_id
-      ,'R'
-      ,a2.start_node
-      ,a2.end_node
-      ,a2.geom
-      ,0
-      FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_32161.edge_data a2 
-      WHERE 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
+   ';
+   EXECUTE str_sql;
    
-   ELSIF p_grid_srid = 32655
+   IF p_debug
    THEN
-      INSERT INTO tmp_delineation_faces(
-         face_id
-      )
-      SELECT 
-      a.element_id 
-      FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_32655.relation a 
-      JOIN (   
-         SELECT 
-         aa.topo_geom 
-         FROM 
-         cipsrv_nhdplustopo_m.catchment_32655_topo aa 
-         JOIN
-         tmp_catchments bb
-         ON
-         aa.nhdplusid = bb.nhdplusid
-      ) b 
-      ON 
-      a.layer_id = (b.topo_geom).layer_id AND 
-      a.topogeo_id = (b.topo_geom).id 
-      WHERE 
-      a.element_type = 3
-      ON CONFLICT DO NOTHING;
-      
+      GET DIAGNOSTICS int_count = ROW_COUNT;
+      RAISE WARNING 'faces: %',int_count;
+   
+   END IF;
+   
+   str_sql := '
       INSERT INTO tmp_delineation_edges(
           edge_id
          ,interior_side
@@ -375,91 +151,36 @@ BEGIN
       )
       SELECT
        a1.edge_id
-      ,'L'
+      ,''L''
       ,a1.start_node
       ,a1.end_node
       ,a1.geom
       ,0
       FROM
-      cipsrv_nhdplustopo_m_catchment_fabric_32655.edge_data a1 
+      cipsrv_nhdplustopo_m_nhdpluscatchment_' || p_grid_srid::VARCHAR || '.edge_data a1 
       WHERE 
       EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
       NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
       UNION ALL SELECT 
        a2.edge_id
-      ,'R'
+      ,''R''
       ,a2.start_node
       ,a2.end_node
       ,a2.geom
       ,0
       FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_32655.edge_data a2 
+      cipsrv_nhdplustopo_m_nhdpluscatchment_' || p_grid_srid::VARCHAR || '.edge_data a2 
       WHERE 
       NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
+      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face)
+   ';
+   EXECUTE str_sql;
    
-   ELSIF p_grid_srid = 32702
+   IF p_debug
    THEN
-      INSERT INTO tmp_delineation_faces(
-         face_id
-      )
-      SELECT 
-      a.element_id 
-      FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_32702.relation a 
-      JOIN (   
-         SELECT 
-         aa.topo_geom 
-         FROM 
-         cipsrv_nhdplustopo_m.catchment_32702_topo aa 
-         JOIN
-         tmp_catchments bb
-         ON
-         aa.nhdplusid = bb.nhdplusid
-      ) b 
-      ON 
-      a.layer_id = (b.topo_geom).layer_id AND 
-      a.topogeo_id = (b.topo_geom).id 
-      WHERE 
-      a.element_type = 3
-      ON CONFLICT DO NOTHING;
+      GET DIAGNOSTICS int_count = ROW_COUNT;
+      RAISE WARNING 'edges: %',int_count;
    
-      INSERT INTO tmp_delineation_edges(
-          edge_id
-         ,interior_side
-         ,start_node_id
-         ,end_node_id
-         ,shape
-         ,touch_count
-      )
-      SELECT
-       a1.edge_id
-      ,'L'
-      ,a1.start_node
-      ,a1.end_node
-      ,a1.geom
-      ,0
-      FROM
-      cipsrv_nhdplustopo_m_catchment_fabric_32702.edge_data a1 
-      WHERE 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f1 where f1.face_id = a1.left_face) AND 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f2 WHERE f2.face_id = a1.right_face) 
-      UNION ALL SELECT 
-       a2.edge_id
-      ,'R'
-      ,a2.start_node
-      ,a2.end_node
-      ,a2.geom
-      ,0
-      FROM 
-      cipsrv_nhdplustopo_m_catchment_fabric_32702.edge_data a2 
-      WHERE 
-      NOT EXISTS (SELECT 1 FROM tmp_delineation_faces f3 where f3.face_id = a2.left_face) AND 
-      EXISTS (SELECT 1 FROM tmp_delineation_faces f4 WHERE f4.face_id = a2.right_face);
-   
-   ELSE
-      RAISE EXCEPTION 'err';
-
    END IF;
 
    ----------------------------------------------------------------------------
@@ -475,8 +196,8 @@ BEGIN
       SELECT
        a.edge_id
       ,CASE
-       WHEN   (ST_IsPolygonCCW(ST_MakePolygon(a.shape)) AND a.interior_side = 'L')
-       OR (NOT ST_IsPolygonCCW(ST_MakePolygon(a.shape)) AND a.interior_side = 'R')
+       WHEN   (public.ST_ISPOLYGONCCW(public.ST_MAKEPOLYGON(a.shape)) AND a.interior_side = 'L') 
+       OR (NOT public.ST_ISPOLYGONCCW(public.ST_MAKEPOLYGON(a.shape)) AND a.interior_side = 'R')
        THEN
          'E'
        ELSE
@@ -490,14 +211,21 @@ BEGIN
       RETURNING ring_id
    )
    SELECT
-   array_agg(ring_id)
+   ARRAY_AGG(ring_id)
    INTO ary_edges
    FROM
    insertedges;
+
+   IF p_debug
+   THEN
+      GET DIAGNOSTICS int_count = ROW_COUNT;
+      RAISE WARNING 'single edge rings: % %',int_count,ary_edges[1];
+   
+   END IF;
    
    DELETE FROM tmp_delineation_edges
    WHERE edge_id = ANY(ary_edges);
-   
+
    ----------------------------------------------------------------------------
    -- Step 60
    -- Recursively pull out rings
@@ -507,18 +235,34 @@ BEGIN
    INTO int_edge_count
    FROM
    tmp_delineation_edges a; 
+
+   IF p_debug
+   THEN
+      RAISE WARNING 'starting edge count: %',int_edge_count;
+
+   END IF;
    
    int_sanity := 1;
    boo_running := TRUE;
    WHILE boo_running
    LOOP
-      boo_running := cipsrv_engine.edges2rings();
+      boo_running := cipsrv_engine.edges2rings(
+          p_topology := 'cipsrv_nhdplustopo_m_nhdpluscatchment_' || p_grid_srid::VARCHAR   
+         ,p_debug    := p_debug
+      ); 
+
+      IF p_debug
+      THEN
+         RAISE WARNING 'ring count: %',(SELECT COUNT(*) FROM tmp_delineation_rings);
+         RAISE WARNING 'edge count: %',(SELECT COUNT(*) FROM tmp_delineation_edges);
+      
+      END IF;
       
       int_sanity := int_sanity + 1;
       
-      IF int_sanity > 1000
+      IF int_sanity > 8000
       THEN
-         RAISE EXCEPTION 'sanity check';
+         RAISE EXCEPTION 'sanity check: %',p_reference_id;
          
       END IF;
       
@@ -537,13 +281,13 @@ BEGIN
       WHERE
       a.ring_type = 'E'
       ORDER BY
-      ST_Area(ST_MakePolygon(a.shape)) ASC
+      public.ST_AREA(public.ST_MAKEPOLYGON(a.shape)) ASC
    LOOP
       ary_holes := NULL;
       
       SELECT
-       array_agg(b.ring_id)
-      ,array_agg(b.shape)
+       ARRAY_AGG(b.ring_id)
+      ,ARRAY_AGG(b.shape)
       INTO 
        ary_rings
       ,ary_holes
@@ -551,25 +295,25 @@ BEGIN
       tmp_delineation_rings b
       WHERE
           b.ring_type = 'I'
-      AND ST_Intersects(
-          ST_MakePolygon(rec.shape)
+      AND public.ST_INTERSECTS(
+          public.ST_MAKEPOLYGON(rec.shape)
          ,b.shape
       );
    
       IF ary_rings IS NULL
       OR array_length(ary_rings,1) = 0
       THEN
-         sdo_ring := ST_MakePolygon(rec.shape);
+         sdo_ring := public.ST_MAKEPOLYGON(rec.shape);
          
       ELSE
-         sdo_ring := ST_MakePolygon(rec.shape,ary_holes);
+         sdo_ring := public.ST_MAKEPOLYGON(rec.shape,ary_holes);
          
          DELETE FROM tmp_delineation_rings
          WHERE ring_id = ANY(ary_rings);
          
       END IF;
    
-      ary_polygons := array_append(ary_polygons,sdo_ring);
+      ary_polygons := ARRAY_APPEND(ary_polygons,sdo_ring);
    
    END LOOP;
       
@@ -577,12 +321,12 @@ BEGIN
    -- Step 80
    -- Generate the final results
    ----------------------------------------------------------------------------
-   IF array_length(ary_polygons,1) = 1
+   IF ARRAY_LENGTH(ary_polygons,1) = 1
    THEN
-      out_geometry := ST_ForcePolygonCCW(ary_polygons[1]);
+      out_geometry := public.ST_FORCEPOLYGONCCW(ary_polygons[1]);
       
    ELSE
-      out_geometry := ST_ForcePolygonCCW(ST_Collect(ary_polygons));
+      out_geometry := public.ST_FORCEPOLYGONCCW(public.ST_COLLECT(ary_polygons));
       
    END IF;
 
@@ -590,7 +334,7 @@ BEGIN
    -- Step 90
    -- Calculate the area
    ----------------------------------------------------------------------------
-   out_total_areasqkm := ST_Area(ST_Transform(out_geometry,4326)::GEOGRAPHY) * 0.0000010;
+   out_total_areasqkm := public.ST_AREA(public.ST_TRANSFORM(out_geometry,4326)::GEOGRAPHY) * 0.0000010;
 
    ----------------------------------------------------------------------------
    -- Step 100
@@ -605,7 +349,7 @@ BEGIN
        -9999999
       ,'AGGR'
       ,out_total_areasqkm
-      ,ST_Transform(out_geometry,4269)
+      ,public.ST_TRANSFORM(out_geometry,4269)
    );
    
    out_return_code := 0;
@@ -616,13 +360,20 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_m.load_topo_catchment(
-    INTEGER
-   ,INTEGER
-) OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_m.load_topo_catchment(
-    INTEGER
-   ,INTEGER
-) TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_m.load_topo_catchment';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 

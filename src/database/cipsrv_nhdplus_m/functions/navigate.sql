@@ -579,15 +579,15 @@ BEGIN
             WHEN aa.fmeasure <> bb.frommeas
             OR   aa.tmeasure <> bb.frommeas
             THEN
-               ST_GeometryN(
-                   ST_LocateBetween(bb.shape,aa.fmeasure,aa.tmeasure)
+               public.ST_GEOMETRYN(
+                   public.ST_LOCATEBETWEEN(bb.shape,aa.fmeasure,aa.tmeasure)
                   ,1
                )
             ELSE
                bb.shape
             END
           ELSE
-            NULL::GEOMETRY
+            NULL::public.GEOMETRY
           END AS shape
          ,aa.nav_order
          FROM

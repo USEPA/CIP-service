@@ -8,7 +8,7 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.measure_lengthkm(
-    IN  p_geometry          GEOMETRY
+    IN  p_geometry          public.GEOMETRY
    ,IN  p_known_region      VARCHAR DEFAULT NULL
 ) RETURNS NUMERIC
 STABLE
@@ -18,7 +18,7 @@ DECLARE
    int_srid           INTEGER;
    int_return_code    INTEGER;
    str_status_message VARCHAR;
-   sdo_geometry       GEOMETRY;
+   sdo_geometry       public.GEOMETRY;
    
 BEGIN
 
@@ -63,7 +63,7 @@ BEGIN
    -- Step 40
    -- Return results in km
    ----------------------------------------------------------------------------
-   IF sdo_geometry IS NULL OR ST_ISEMPTY(sdo_geometry)
+   IF sdo_geometry IS NULL OR public.ST_ISEMPTY(sdo_geometry)
    THEN
       RETURN 0;
       

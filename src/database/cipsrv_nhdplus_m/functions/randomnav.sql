@@ -15,7 +15,7 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.randomnav(
    ,OUT out_nhdplusid          BIGINT
    ,OUT out_reachcode          VARCHAR
    ,OUT out_measure            NUMERIC
-   ,OUT out_shape              GEOMETRY
+   ,OUT out_shape              public.GEOMETRY
    ,OUT out_return_code        INTEGER
    ,OUT out_status_message     VARCHAR
 )
@@ -28,7 +28,7 @@ DECLARE
    boo_search      BOOLEAN;
    int_sanity      INTEGER;
    num_big_samp    NUMERIC := 0.001;
-   sdo_flowline    GEOMETRY;
+   sdo_flowline    public.GEOMETRY;
    
 BEGIN
 
@@ -266,8 +266,8 @@ BEGIN
    
    IF p_return_geometry
    THEN
-      sdo_flowline := ST_TRANSFORM(sdo_flowline,4326);   
-      out_shape    := ST_Force2D(ST_GeometryN(ST_LocateAlong(sdo_flowline,out_measure),1));
+      sdo_flowline := public.ST_TRANSFORM(sdo_flowline,4326);   
+      out_shape    := public.ST_FORCE2D(public.ST_GEOMETRYN(public.ST_LOCATEALONG(sdo_flowline,out_measure),1));
       
    END IF;
    
@@ -275,13 +275,21 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_m.randomnav(
-    VARCHAR
-   ,BOOLEAN
-) OWNER TO cipsrv;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_m.randomnav';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_m.randomnav(
-    VARCHAR
-   ,BOOLEAN
-) TO PUBLIC;
 

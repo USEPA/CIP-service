@@ -10,7 +10,7 @@ EXCEPTION
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.snap_to_common_grid(
-    IN  p_geometry          GEOMETRY
+    IN  p_geometry          public.GEOMETRY
    ,IN  p_known_region      VARCHAR
    ,IN  p_grid_size         NUMERIC
 ) RETURNS GEOMETRY

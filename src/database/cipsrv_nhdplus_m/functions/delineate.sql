@@ -32,6 +32,7 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.delineate(
    ,IN  p_return_flowline_details        BOOLEAN
    ,IN  p_return_flowline_geometry       BOOLEAN
    ,IN  p_known_region                   VARCHAR DEFAULT NULL
+   ,IN  p_debug                          BOOLEAN DEFAULT FALSE
    
    ,OUT out_aggregation_used             VARCHAR
    ,OUT out_start_nhdplusid              BIGINT
@@ -57,10 +58,10 @@ DECLARE
    int_counter                     INTEGER;
    int_check                       INTEGER;
    int_catchments                  INTEGER;
-   sdo_splitpoint                  GEOMETRY;
-   sdo_split_catchment             GEOMETRY;
-   sdo_topo_output                 GEOMETRY;
-   sdo_output                      GEOMETRY;
+   sdo_splitpoint                  public.GEOMETRY;
+   sdo_split_catchment             public.GEOMETRY;
+   sdo_topo_output                 public.GEOMETRY;
+   sdo_output                      public.GEOMETRY;
    num_area                        NUMERIC;
    str_aggregation_engine          VARCHAR := UPPER(p_aggregation_engine);
    boo_aggregation_flag            BOOLEAN;
@@ -74,6 +75,7 @@ DECLARE
    boo_force_no_cache              BOOLEAN;
    boo_cached_watershed            BOOLEAN;
    int_temp                        INTEGER;
+   str_sql                         TEXT;
 
 BEGIN
 
@@ -466,16 +468,16 @@ BEGIN
       );
 
       sdo_split_catchment := cipsrv_nhdplus_m.split_catchment(
-          p_split_point  := ST_Transform(sdo_splitpoint,out_grid_srid)
+          p_split_point  := public.ST_TRANSFORM(sdo_splitpoint,out_grid_srid)
          ,p_nhdplusid    := out_start_nhdplusid
          ,p_known_region := out_grid_srid::VARCHAR
       );
-      --RAISE WARNING '% %',int_catchments, st_astext(st_transform(st_collect(sdo_splitpoint,NULL),4269));
+      --RAISE WARNING '% %',int_catchments,public.ST_ASTEXT(public.ST_TRANSFORM(public.ST_COLLECT(sdo_splitpoint,NULL),4269));
       
       IF sdo_split_catchment IS NULL
       THEN
          out_flowline_count := 0;
-         out_return_code := -702;
+         out_return_code    := -702;
          out_status_message := 'Catchment split process failed';
          
          RETURN;
@@ -494,67 +496,21 @@ BEGIN
          a.nhdplusid  = out_start_nhdplusid;
          
       ELSE
-         IF out_grid_srid = 5070
-         THEN
+         str_sql := '
             UPDATE tmp_catchments a
             SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_5070  = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
+             shape       = public.ST_TRANSFORM($1,4269)
+            ,shape_' || out_grid_srid::VARCHAR || '  = $2
+            ,areasqkm    = ROUND(public.ST_AREA($3)::NUMERIC * 0.000001,5)
             WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 3338
-         THEN
-            UPDATE tmp_catchments a
-            SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_3338  = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 26904
-         THEN
-            UPDATE tmp_catchments a
-            SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_26904 = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32161
-         THEN
-            UPDATE tmp_catchments a
-            SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_32161 = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32655
-         THEN
-            UPDATE tmp_catchments a
-            SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_32655 = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32702
-         THEN
-            UPDATE tmp_catchments a
-            SET
-             shape       = ST_Transform(sdo_split_catchment,4269)
-            ,shape_32702 = sdo_split_catchment
-            ,areasqkm    = ROUND(ST_Area(sdo_split_catchment)::NUMERIC * 0.000001,5)
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         END IF;
+            a.nhdplusid = $4         
+         ';
+         EXECUTE str_sql
+         USING 
+          sdo_split_catchment
+         ,sdo_split_catchment
+         ,sdo_split_catchment
+         ,out_start_nhdplusid;         
 
       END IF;
       
@@ -570,9 +526,17 @@ BEGIN
    THEN
       IF boo_topology_flag
       THEN
+         IF p_debug
+         THEN
+            RAISE WARNING 'topo branching %',boo_topology_flag;
+            
+         END IF;
+         
          rec := cipsrv_nhdplus_m.load_topo_catchment(
              p_grid_srid       := out_grid_srid
             ,p_catchment_count := int_catchments
+            ,p_reference_id    := p_start_nhdplusid
+            ,p_debug           := p_debug
          );
          out_return_code     := rec.out_return_code;
          out_status_message  := rec.out_status_message;
@@ -588,19 +552,19 @@ BEGIN
          IF boo_split_initial_catchment
          THEN
             SELECT
-            ST_Union(ST_SnaptoGrid(a.geom,0.05))
+            public.ST_UNION(public.ST_SNAPTOGRID(a.geom,0.05))
             INTO sdo_topo_output
             FROM (
                SELECT 
-               (ST_Dump(
-                  ST_Collect(sdo_topo_output,ST_Buffer(sdo_split_catchment,0.01))
+               (public.ST_DUMP(
+                  public.ST_COLLECT(sdo_topo_output,public.ST_BUFFER(sdo_split_catchment,0.01))
                )).*
             ) a;      
             
             UPDATE tmp_catchments a
             SET
-             shape    = ST_Transform(sdo_topo_output,4269)
-            ,areasqkm = ROUND(ST_Area(sdo_topo_output)::NUMERIC * 0.000001,5)
+             shape    = public.ST_TRANSFORM(sdo_topo_output,4269)
+            ,areasqkm = ROUND(public.ST_AREA(sdo_topo_output)::NUMERIC * 0.000001,5)
             WHERE
             a.nhdplusid  = -9999999;
 
@@ -632,55 +596,14 @@ BEGIN
    AND NOT boo_zero_length_delin
    AND boo_aggregation_flag
    THEN
-      IF out_grid_srid = 5070
-      THEN
+      str_sql := '
          UPDATE tmp_catchments a
          SET
-         shape = ST_Transform(shape_5070,4269)
+         shape = public.ST_TRANSFORM(shape_' || out_grid_srid::VARCHAR || ',4269)
          WHERE
-         a.sourcefc <> 'AGGR';
-         
-      ELSIF out_grid_srid = 3338
-      THEN
-         UPDATE tmp_catchments a
-         SET
-         shape = ST_Transform(shape_3338,4269)
-         WHERE
-         a.sourcefc <> 'AGGR';
-         
-      ELSIF out_grid_srid = 26904
-      THEN
-         UPDATE tmp_catchments a
-         SET
-         shape = ST_Transform(shape_26904,4269)
-         WHERE
-         a.sourcefc <> 'AGGR';
-         
-      ELSIF out_grid_srid = 32161
-      THEN
-         UPDATE tmp_catchments a
-         SET
-         shape = ST_Transform(shape_32161,4269)
-         WHERE
-         a.sourcefc <> 'AGGR';
-         
-      ELSIF out_grid_srid = 32655
-      THEN
-         UPDATE tmp_catchments a
-         SET
-         shape = ST_Transform(shape_32655,4269)
-         WHERE
-         a.sourcefc <> 'AGGR';
-         
-      ELSIF out_grid_srid = 32702
-      THEN
-         UPDATE tmp_catchments a
-         SET
-         shape = ST_Transform(shape_32702,4269)
-         WHERE
-         a.sourcefc <> 'AGGR';
-         
-      END IF;
+         a.sourcefc <> ''AGGR'';
+      ';
+      EXECUTE str_sql;
    
    END IF;
    
@@ -787,7 +710,7 @@ BEGIN
          );
 
          sdo_split_catchment := cipsrv_nhdplus_m.split_catchment(
-             p_split_point  := ST_Transform(sdo_splitpoint,out_grid_srid)
+             p_split_point  := public.ST_TRANSFORM(sdo_splitpoint,out_grid_srid)
             ,p_nhdplusid    := out_start_nhdplusid
             ,p_known_region := out_grid_srid::VARCHAR
          );
@@ -803,11 +726,11 @@ BEGIN
          END IF;
          
          num_area := ROUND(
-             ST_Area(ST_Transform(sdo_split_catchment,4326)::GEOGRAPHY)::NUMERIC * 0.000001
+             public.ST_AREA(public.ST_TRANSFORM(sdo_split_catchment,4326)::GEOGRAPHY)::NUMERIC * 0.000001
             ,5
          );
          
-         sdo_output := ST_Transform(sdo_split_catchment,4269);
+         sdo_output := public.ST_TRANSFORM(sdo_split_catchment,4269);
          
          INSERT INTO tmp_catchments(
              nhdplusid
@@ -822,8 +745,7 @@ BEGIN
          );
   
       ELSE
-         IF out_grid_srid = 5070
-         THEN
+         str_sql := '
             INSERT INTO tmp_catchments(
                 nhdplusid
                ,sourcefc
@@ -832,106 +754,17 @@ BEGIN
             )
             SELECT
              a.nhdplusid
-            ,'AGGR'
+            ,''AGGR''
             ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
+            ,public.ST_TRANSFORM(a.shape,4269)
             FROM
-            cipsrv_nhdplus_m.catchment_5070_full a
+            cipsrv_nhdplus_m.nhdpluscatchment_' || out_grid_srid::VARCHAR || ' a
             WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 3338
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,sourcefc
-               ,areasqkm
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,'AGGR'
-            ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
-            FROM
-            cipsrv_nhdplus_m.catchment_3338_full a
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 26904
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,sourcefc
-               ,areasqkm
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,'AGGR'
-            ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
-            FROM
-            cipsrv_nhdplus_m.catchment_26904_full a
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32161
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,sourcefc
-               ,areasqkm
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,'AGGR'
-            ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
-            FROM
-            cipsrv_nhdplus_m.catchment_32161_full a
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32655
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,sourcefc
-               ,areasqkm
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,'AGGR'
-            ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
-            FROM
-            cipsrv_nhdplus_m.catchment_32655_full a
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         ELSIF out_grid_srid = 32702
-         THEN
-            INSERT INTO tmp_catchments(
-                nhdplusid
-               ,sourcefc
-               ,areasqkm
-               ,shape
-            )
-            SELECT
-             a.nhdplusid
-            ,'AGGR'
-            ,a.areasqkm
-            ,ST_Transform(a.shape,4269)
-            FROM
-            cipsrv_nhdplus_m.catchment_32702_full a
-            WHERE
-            a.nhdplusid = out_start_nhdplusid;
-            
-         END IF;
-         
+            a.nhdplusid = $1         
+         ';
+         EXECUTE str_sql 
+         USING out_start_nhdplusid;
+          
       END IF;
       
       out_aggregation_used := 'NONE';
@@ -952,7 +785,7 @@ BEGIN
       
       UPDATE tmp_catchments a
       SET
-      areasqkm = ROUND(ST_Area(ST_Transform(a.shape,4326)::GEOGRAPHY)::NUMERIC * 0.000001,5)
+      areasqkm = ROUND(public.ST_AREA(public.ST_TRANSFORM(a.shape,4326)::GEOGRAPHY)::NUMERIC * 0.000001,5)
       WHERE
       a.sourcefc = 'AGGR';
 

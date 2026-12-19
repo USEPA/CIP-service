@@ -10,21 +10,21 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_engine.remove_holes(
-    IN  p_input          GEOMETRY
+    IN  p_input          public.GEOMETRY
    ,IN  p_threshold_sqkm NUMERIC DEFAULT NULL
-) RETURNS GEOMETRY
+) RETURNS public.GEOMETRY
 IMMUTABLE
 AS
 $BODY$ 
 DECLARE
-   sdo_results   GEOMETRY;
-   ary_testing   GEOMETRY[];
-   ary_clean     GEOMETRY[];
+   sdo_results   public.GEOMETRY;
+   ary_testing   public.GEOMETRY[];
+   ary_clean     public.GEOMETRY[];
    int_counter   INTEGER;
    int_counter2  INTEGER;
-   outer_ring    GEOMETRY;
-   inner_rings   GEOMETRY[];
-   inner_ring    GEOMETRY;
+   outer_ring    public.GEOMETRY;
+   inner_rings   public.GEOMETRY[];
+   inner_ring    public.GEOMETRY;
    num_ring_size NUMERIC;
    int_cnt_ring  INTEGER;
    
@@ -34,14 +34,14 @@ BEGIN
    -- Step 10
    -- Short circuit if not polygon or polygon only has a single outer ring
    ----------------------------------------------------------------------------
-   IF p_input IS NULL OR ST_ISEMPTY(p_input)
+   IF p_input IS NULL OR public.ST_ISEMPTY(p_input)
    THEN
       RETURN NULL;
       
    END IF;   
    
-   IF GEOMETRYTYPE(p_input) NOT IN ('POLYGON','MULTIPOLYGON')
-   OR ST_NRINGS(p_input) = 1
+   IF public.GEOMETRYTYPE(p_input) NOT IN ('POLYGON','MULTIPOLYGON')
+   OR public.ST_NRINGS(p_input) = 1
    THEN
       RETURN p_input;
       
@@ -62,16 +62,16 @@ BEGIN
          aa.shape
          FROM (
             SELECT
-            ST_MAKEPOLYGON(aaa.shape) AS shape
+            public.ST_MAKEPOLYGON(aaa.shape) AS shape
             FROM (
                SELECT
-               ST_EXTERIORRING(aaaa.geom) AS shape
+               public.ST_EXTERIORRING(aaaa.geom) AS shape
                FROM
-               ST_DUMP(p_input) aaaa
+               public.ST_DUMP(p_input) aaaa
             ) aaa
          ) aa
          ORDER BY
-         ST_AREA(aa.shape) DESC
+         public.ST_AREA(aa.shape) DESC
       ) a;
    
    ----------------------------------------------------------------------------
@@ -95,7 +95,7 @@ BEGIN
       int_counter := 2;
       FOR i IN 2 .. ARRAY_LENGTH(ary_testing,1)
       LOOP
-         IF NOT ST_WITHIN(ary_testing[i],ary_clean[1])
+         IF NOT public.ST_WITHIN(ary_testing[i],ary_clean[1])
          THEN
             ary_clean[int_counter] := ary_testing[i];
             int_counter := int_counter + 1;
@@ -120,11 +120,11 @@ BEGIN
             SELECT
             aaa.geom AS shape
             FROM
-            ST_DUMP(p_input) aaa
+            public.ST_DUMP(p_input) aaa
          ) aa
          ORDER BY
-         ST_AREA(
-            ST_MAKEPOLYGON(ST_EXTERIORRING(aa.shape))
+         public.ST_AREA(
+            public.ST_MAKEPOLYGON(public.ST_EXTERIORRING(aa.shape))
          ) DESC
       ) a;
 
@@ -135,21 +135,21 @@ BEGIN
       int_counter := 1;
       FOR i IN 1 .. ARRAY_LENGTH(ary_testing,1)
       LOOP
-         int_cnt_ring := ST_NUMINTERIORRINGS(ary_testing[i]);
+         int_cnt_ring := public.ST_NUMINTERIORRINGS(ary_testing[i]);
          
          IF int_cnt_ring = 0
          THEN
             ary_clean[int_counter] := ary_testing[i];
             
          ELSE
-            outer_ring   := ST_EXTERIORRING(ary_testing[i]);
-            inner_rings  := ARRAY[]::GEOMETRY[];
+            outer_ring   := public.ST_EXTERIORRING(ary_testing[i]);
+            inner_rings  := ARRAY[]::public.GEOMETRY[];
          
             int_counter2 := 1;
             FOR j IN 1 .. int_cnt_ring
             LOOP
-               inner_ring := ST_INTERIORRINGN(ary_testing[i],j);
-               num_ring_size := ST_AREA(ST_TRANSFORM(ST_MAKEPOLYGON(inner_ring),4326)::GEOGRAPHY)::NUMERIC / 1000000;
+               inner_ring := public.ST_INTERIORRINGN(ary_testing[i],j);
+               num_ring_size := public.ST_AREA(public.ST_TRANSFORM(public.ST_MAKEPOLYGON(inner_ring),4326)::public.GEOGRAPHY)::NUMERIC / 1000000;
                
                IF num_ring_size > p_threshold_sqkm
                THEN
@@ -162,10 +162,10 @@ BEGIN
             
             IF ARRAY_LENGTH(inner_rings,1) = 0
             THEN
-               ary_clean[int_counter] := ST_MAKEPOLYGON(outer_ring);
+               ary_clean[int_counter] := public.ST_MAKEPOLYGON(outer_ring);
                
             ELSE
-               ary_clean[int_counter] := ST_MAKEPOLYGON(outer_ring,inner_rings);
+               ary_clean[int_counter] := public.ST_MAKEPOLYGON(outer_ring,inner_rings);
             
             END IF;
          
@@ -181,7 +181,7 @@ BEGIN
    -- Step 40
    -- Rebuild into geometry
    ----------------------------------------------------------------------------
-   sdo_results := ST_COLLECT(ary_clean);
+   sdo_results := public.ST_COLLECT(ary_clean);
    
    RETURN sdo_results;
 

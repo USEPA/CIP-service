@@ -35,6 +35,7 @@
             ,"functions/create_navigation_temp_tables.sql"
             ,"functions/deepest_cell.sql"
             ,"functions/determine_grid_srid.sql"
+            ,"functions/edgecheck.sql"
             ,"functions/edges2rings.sql"
             ,"functions/fdr_upstream_norecursion.sql"
             ,"functions/feature_batch_clip.sql"

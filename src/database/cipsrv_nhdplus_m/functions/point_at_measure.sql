@@ -15,12 +15,12 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.point_at_measure(
    ,IN  p_reachcode               VARCHAR 
    ,IN  p_measure                 NUMERIC
    ,IN  p_2d_flag                 BOOLEAN DEFAULT TRUE
-) RETURNS GEOMETRY
+) RETURNS public.GEOMETRY
 STABLE
 AS
 $BODY$ 
 DECLARE
-   sdo_output  GEOMETRY;
+   sdo_output  public.GEOMETRY;
    boo_2d_flag BOOLEAN := p_2d_flag;
    
 BEGIN
@@ -52,7 +52,7 @@ BEGIN
       IF p_nhdplusid IS NOT NULL
       THEN
          SELECT
-         ST_GeometryN(ST_LocateAlong(a.shape,p_measure,0),1) AS shape
+         public.ST_GEOMETRYN(public.ST_LOCATEALONG(a.shape,p_measure,0),1) AS shape
          INTO
          sdo_output
          FROM
@@ -68,7 +68,7 @@ BEGIN
       ELSIF p_permanent_identifier IS NOT NULL
       THEN
          SELECT
-         ST_GeometryN(ST_LocateAlong(a.shape,p_measure,0),1) AS shape
+         public.ST_GEOMETRYN(public.ST_LOCATEALONG(a.shape,p_measure,0),1) AS shape
          INTO
          sdo_output
          FROM
@@ -84,7 +84,7 @@ BEGIN
       ELSIF p_reachcode IS NOT NULL
       THEN
          SELECT
-         ST_GeometryN(ST_LocateAlong(a.shape,p_measure,0),1) AS shape
+         public.ST_GEOMETRYN(public.ST_LOCATEALONG(a.shape,p_measure,0),1) AS shape
          INTO
          sdo_output
          FROM
@@ -113,7 +113,7 @@ BEGIN
       IF p_nhdplusid IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,1)
+         public.ST_POINTN(a.shape,1)
          INTO
          sdo_output
          FROM
@@ -124,7 +124,7 @@ BEGIN
       ELSIF p_permanent_identifier IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,1)
+         public.ST_POINTN(a.shape,1)
          INTO
          sdo_output
          FROM
@@ -135,7 +135,7 @@ BEGIN
       ELSIF p_reachcode IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,1)
+         public.ST_POINTN(a.shape,1)
          INTO
          sdo_output
          FROM
@@ -160,7 +160,7 @@ BEGIN
       IF p_nhdplusid IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,ST_NPoints(a.shape))
+         public.ST_POINTN(a.shape,public.ST_NPOINTS(a.shape))
          INTO
          sdo_output
          FROM
@@ -171,7 +171,7 @@ BEGIN
       ELSIF p_permanent_identifier IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,ST_NPoints(a.shape))
+         public.ST_POINTN(a.shape,public.ST_NPOINTS(a.shape))
          INTO
          sdo_output
          FROM
@@ -182,7 +182,7 @@ BEGIN
       ELSIF p_reachcode IS NOT NULL
       THEN
          SELECT
-         ST_PointN(a.shape,ST_NPoints(a.shape))
+         public.ST_POINTN(a.shape,public.ST_NPOINTS(a.shape))
          INTO
          sdo_output
          FROM
@@ -204,7 +204,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF boo_2d_flag
    THEN
-      RETURN ST_Force2D(sdo_output);
+      RETURN public.ST_FORCE2D(sdo_output);
       
    ELSE
       RETURN sdo_output;
@@ -215,19 +215,20 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_m.point_at_measure(
-    BIGINT
-   ,VARCHAR
-   ,VARCHAR
-   ,NUMERIC
-   ,BOOLEAN
-) OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_m.point_at_measure(
-    BIGINT
-   ,VARCHAR
-   ,VARCHAR
-   ,NUMERIC
-   ,BOOLEAN
-) TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_m.point_at_measure';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 

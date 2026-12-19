@@ -29,7 +29,7 @@ DECLARE
    str_direction      VARCHAR(5) := UPPER(p_direction);
    num_difference     NUMERIC;
    num_end_of_line    NUMERIC := 0.0001;
-   sdo_point          GEOMETRY;
+   sdo_point          public.GEOMETRY;
    
 BEGIN
 
@@ -903,7 +903,7 @@ BEGIN
       
    ELSE
       SELECT 
-      ST_StartPoint(a.shape)
+      public.ST_STARTPOINT(a.shape)
       INTO
       sdo_point
       FROM 

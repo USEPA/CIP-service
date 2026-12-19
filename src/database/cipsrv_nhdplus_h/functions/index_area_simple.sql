@@ -8,13 +8,13 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.index_area_simple(
-    IN  p_geometry                GEOMETRY
+    IN  p_geometry                public.GEOMETRY
    ,IN  p_geometry_areasqkm       NUMERIC
    ,IN  p_known_region            VARCHAR
    ,IN  p_cat_threshold_perc      NUMERIC
    ,IN  p_evt_threshold_perc      NUMERIC
    ,IN  p_permid_joinkey          UUID
-   ,IN  p_permid_geometry         GEOMETRY
+   ,IN  p_permid_geometry         public.GEOMETRY
    ,IN  p_statesplit              INTEGER DEFAULT NULL
    ,OUT out_known_region          VARCHAR
    ,OUT out_return_code           INTEGER
@@ -25,11 +25,11 @@ AS $BODY$
 DECLARE
    rec                    RECORD;
    int_srid               INTEGER;
-   geom_input             GEOMETRY;
+   geom_input             public.GEOMETRY;
    num_cat_threshold      NUMERIC;
    num_evt_threshold      NUMERIC;
    num_geometry_areasqkm  NUMERIC;
-   permid_geometry        GEOMETRY;
+   permid_geometry        public.GEOMETRY;
    int_splitselector      INTEGER;
 
 BEGIN
@@ -84,7 +84,7 @@ BEGIN
    ----------------------------------------------------------------------------
    IF p_geometry_areasqkm IS NULL
    THEN
-      num_geometry_areasqkm := ROUND(ST_Area(ST_Transform(
+      num_geometry_areasqkm := ROUND(public.ST_AREA(public.ST_TRANSFORM(
           p_geometry
          ,int_srid
       ))::NUMERIC / 1000000,8);
@@ -97,8 +97,8 @@ BEGIN
    ----------------------------------------------------------------------------
    IF out_known_region = '5070'
    THEN
-      geom_input      := ST_Transform(p_geometry,5070);
-      permid_geometry := ST_Transform(p_permid_geometry,5070);
+      geom_input      := public.ST_TRANSFORM(p_geometry,5070);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,5070);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -134,15 +134,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -151,7 +151,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_5070_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -165,8 +165,8 @@ BEGIN
    
    ELSIF out_known_region = '3338'
    THEN
-      geom_input      := ST_Transform(p_geometry,3338);
-      permid_geometry := ST_Transform(p_permid_geometry,3338);
+      geom_input      := public.ST_TRANSFORM(p_geometry,3338);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,3338);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -202,15 +202,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -219,7 +219,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_3338_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -233,8 +233,8 @@ BEGIN
    
    ELSIF out_known_region = '26904'
    THEN
-      geom_input      := ST_Transform(p_geometry,26904);
-      permid_geometry := ST_Transform(p_permid_geometry,26904);
+      geom_input      := public.ST_TRANSFORM(p_geometry,26904);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,26904);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -270,15 +270,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -287,7 +287,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_26904_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -301,8 +301,8 @@ BEGIN
       
    ELSIF out_known_region = '32161'
    THEN
-      geom_input      := ST_Transform(p_geometry,32161);
-      permid_geometry := ST_Transform(p_permid_geometry,32161);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32161);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32161);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -338,15 +338,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -355,7 +355,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32161_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -369,8 +369,8 @@ BEGIN
       
    ELSIF out_known_region = '32655'
    THEN
-      geom_input      := ST_Transform(p_geometry,32655);
-      permid_geometry := ST_Transform(p_permid_geometry,32655);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32655);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32655);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -406,15 +406,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -423,7 +423,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32655_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )
@@ -437,8 +437,8 @@ BEGIN
       
    ELSIF out_known_region = '32702'
    THEN
-      geom_input      := ST_Transform(p_geometry,32702);
-      permid_geometry := ST_Transform(p_permid_geometry,32702);
+      geom_input      := public.ST_TRANSFORM(p_geometry,32702);
+      permid_geometry := public.ST_TRANSFORM(p_permid_geometry,32702);
       
       INSERT INTO tmp_cip(
           permid_joinkey
@@ -474,15 +474,15 @@ BEGIN
              THEN
                0
              ELSE
-               ROUND(ST_Area(aaa.geom_overlap)::NUMERIC / 1000000,8)
+               ROUND(public.ST_AREA(aaa.geom_overlap)::NUMERIC / 1000000,8)
              END AS overlapmeasure
             FROM (
                SELECT
                 aaaa.catchmentstatecodes
                ,aaaa.nhdplusid
                ,aaaa.areasqkm
-               ,ST_CollectionExtract(
-                  ST_Intersection(
+               ,public.ST_COLLECTIONEXTRACT(
+                  public.ST_INTERSECTION(
                       aaaa.shape
                      ,permid_geometry
                    )
@@ -491,7 +491,7 @@ BEGIN
                FROM
                cipsrv_nhdplus_h.catchment_32702_full aaaa
                WHERE
-               ST_Intersects(
+               public.ST_INTERSECTS(
                    aaaa.shape
                   ,geom_input
                )

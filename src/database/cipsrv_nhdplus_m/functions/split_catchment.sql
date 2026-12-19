@@ -10,10 +10,10 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.split_catchment(
-    IN  p_split_point  GEOMETRY
+    IN  p_split_point  public.GEOMETRY
    ,IN  p_nhdplusid    BIGINT   DEFAULT NULL
    ,IN  p_known_region VARCHAR  DEFAULT NULL
-) RETURNS GEOMETRY
+) RETURNS public.GEOMETRY
 STABLE
 AS $BODY$
 DECLARE 
@@ -21,22 +21,23 @@ DECLARE
    int_nhdplusid     BIGINT       := p_nhdplusid;
    int_original_srid INTEGER;
    int_raster_srid   INTEGER;
-   sdo_results       GEOMETRY;
-   sdo_results2      GEOMETRY;
-   sdo_point         GEOMETRY;
-   sdo_catchment     GEOMETRY;
-   sdo_catchmentsp   GEOMETRY;
-   sdo_temp          GEOMETRY;
-   sdo_temp2         GEOMETRY;
-   sdo_top_point     GEOMETRY;
-   sdo_downstream    GEOMETRY;
-   sdo_grid_point    GEOMETRY;
-   sdo_catch_buffer  GEOMETRY;
+   sdo_results       public.GEOMETRY;
+   sdo_results2      public.GEOMETRY;
+   sdo_point         public.GEOMETRY;
+   sdo_catchment     public.GEOMETRY;
+   sdo_catchmentsp   public.GEOMETRY;
+   sdo_temp          public.GEOMETRY;
+   sdo_temp2         public.GEOMETRY;
+   sdo_top_point     public.GEOMETRY;
+   sdo_downstream    public.GEOMETRY;
+   sdo_grid_point    public.GEOMETRY;
+   sdo_catch_buffer  public.GEOMETRY;
    int_depth         INTEGER := 1;
-   rast              RASTER;
-   rast_fac          RASTER;
+   rast              public.RASTER;
+   rast_fac          public.RASTER;
    int_column_x      INTEGER;
    int_row_y         INTEGER;
+   str_sql           TEXT;
    
 BEGIN
 
@@ -50,7 +51,7 @@ BEGIN
       
    END IF;    
    
-   IF ST_GeometryType(p_split_point) <> 'ST_Point'
+   IF public.ST_GEOMETRYTYPE(p_split_point) <> 'ST_Point'
    THEN
       RAISE EXCEPTION 'split point geometry must be single point';
 
@@ -76,11 +77,11 @@ BEGIN
    -- Step 30
    -- Project initial point
    --------------------------------------------------------------------------
-   int_original_srid := ST_Srid(p_split_point);
+   int_original_srid := public.ST_SRID(p_split_point);
 
    IF int_original_srid <> int_raster_srid
    THEN
-      sdo_point := ST_Transform(p_split_point,int_raster_srid);
+      sdo_point := public.ST_TRANSFORM(p_split_point,int_raster_srid);
       
    ELSE
       sdo_point := p_split_point;
@@ -93,160 +94,33 @@ BEGIN
    --------------------------------------------------------------------------
    IF int_nhdplusid IS NOT NULL
    THEN
-      IF int_raster_srid = 5070
-      THEN
+      str_sql := '
          SELECT
          a.shape
-         INTO 
-         sdo_catchment
          FROM
-         cipsrv_nhdplus_m.catchment_5070_full a
+         cipsrv_nhdplus_m.nhdpluscatchment_' || int_nhdplusid::VARCHAR || ' a
          WHERE
-         a.nhdplusid = int_nhdplusid;
-         
-      ELSIF int_raster_srid = 3338
-      THEN
-         SELECT
-         a.shape
-         INTO 
-         sdo_catchment
-         FROM
-         cipsrv_nhdplus_m.catchment_3338_full a
-         WHERE
-         a.nhdplusid = int_nhdplusid;
-
-      ELSIF int_raster_srid = 26904
-      THEN
-         SELECT
-         a.shape
-         INTO 
-         sdo_catchment
-         FROM
-         cipsrv_nhdplus_m.catchment_26904_full a
-         WHERE
-         a.nhdplusid = int_nhdplusid;
-
-      ELSIF int_raster_srid = 32161
-      THEN
-         SELECT
-         a.shape
-         INTO 
-         sdo_catchment
-         FROM
-         cipsrv_nhdplus_m.catchment_32161_full a
-         WHERE
-         a.nhdplusid = int_nhdplusid;
-
-      ELSIF int_raster_srid = 32655
-      THEN
-         SELECT
-         a.shape
-         INTO 
-         sdo_catchment
-         FROM
-         cipsrv_nhdplus_m.catchment_32655_full a
-         WHERE
-         a.nhdplusid = int_nhdplusid;
-
-      ELSIF int_raster_srid = 32702
-      THEN
-         SELECT
-         a.shape
-         INTO 
-         sdo_catchment
-         FROM
-         cipsrv_nhdplus_m.catchment_32702_full a
-         WHERE
-         a.nhdplusid = int_nhdplusid;
-
-      ELSE
-         RAISE EXCEPTION 'err';
-         
-      END IF;
-   
+         a.nhdplusid = $1
+      ';
+      EXECUTE str_sql 
+      INTO sdo_catchment
+      USING int_nhdplusid;
+       
    ELSE
-      IF int_raster_srid = 5070
-      THEN
+      str_sql := '
          SELECT
-          ST_SnapToGrid(a.shape,0.05)
+          public.ST_SNAPTOGRID(a.shape,0.05)
          ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
          FROM
-         cipsrv_nhdplus_m.catchment_5070_full a
+         cipsrv_nhdplus_m.nhdpluscatchment_' || int_nhdplusid::VARCHAR || ' a
          WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSIF int_raster_srid = 3338
-      THEN
-         SELECT
-          ST_SnapToGrid(a.shape,0.05)
-         ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
-         FROM
-         cipsrv_nhdplus_m.catchment_3338_full a
-         WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSIF int_raster_srid = 26904
-      THEN
-         SELECT
-          ST_SnapToGrid(a.shape,0.05)
-         ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
-         FROM
-         cipsrv_nhdplus_m.catchment_26904_full a
-         WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSIF int_raster_srid = 32161
-      THEN
-         SELECT
-          ST_SnapToGrid(a.shape,0.05)
-         ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
-         FROM
-         cipsrv_nhdplus_m.catchment_32161_full a
-         WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSIF int_raster_srid = 32655
-      THEN
-         SELECT
-          ST_SnapToGrid(a.shape,0.05)
-         ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
-         FROM
-         cipsrv_nhdplus_m.catchment_32655_full a
-         WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSIF int_raster_srid = 32702
-      THEN
-         SELECT
-          ST_SnapToGrid(a.shape,0.05)
-         ,a.nhdplusid
-         INTO 
-          sdo_catchment
-         ,int_nhdplusid
-         FROM
-         cipsrv_nhdplus_m.catchment_32702_full a
-         WHERE
-         ST_INTERSECTS(a.shape,sdo_point) LIMIT 1; 
-
-      ELSE
-         RAISE EXCEPTION 'err';
-         
-      END IF;
+         public.ST_INTERSECTS(a.shape,$1) LIMIT 1
+      ';
+      EXECUTE str_sql 
+      INTO 
+       sdo_catchment
+      ,int_nhdplusid
+      USING sdo_point;
 
    END IF;
 
@@ -261,7 +135,7 @@ BEGIN
    -- Buffer the catchment to get a slightly larger fdr raster 
    -- This size value may need tuning
    --------------------------------------------------------------------------
-   sdo_catch_buffer := ST_Buffer(
+   sdo_catch_buffer := public.ST_BUFFER(
        sdo_catchment
       ,50
    );
@@ -290,9 +164,9 @@ BEGIN
       RAISE EXCEPTION 'No results for FAC raster';
    
    END IF;
-   --RAISE WARNING 'inc area %',ST_AREA(sdo_catchment);
-   --RAISE WARNING 'fdr area % sum %',ST_AREA(ST_MinConvexHull(rast)),ST_Summary(rast);
-   --RAISE WARNING 'fac area % sum %',ST_AREA(ST_MinConvexHull(rast_fac)),ST_Summary(rast_fac);
+   --RAISE WARNING 'inc area %',public.ST_AREA(sdo_catchment);
+   --RAISE WARNING 'fdr area % sum %',public.ST_AREA(public.ST_MINCONVEXHULL(rast)),public.ST_SUMMARY(rast);
+   --RAISE WARNING 'fac area % sum %',public.ST_AREA(public.ST_MINCONVEXHULL(rast_fac)),public.ST_SUMMARY(rast_fac);
 
    --------------------------------------------------------------------------
    -- Step 70
@@ -306,7 +180,7 @@ BEGIN
       ,p_2d_flag              := TRUE
       ,p_polygon_mask         := ST_Buffer(sdo_catchment,-1)
    );
-   --RAISE WARNING '%',ST_ASEWKT(ST_Transform(ST_Collect(sdo_top_point,sdo_catchment),4269));
+   --RAISE WARNING '%',public.ST_ASEWKT(public.ST_TRANSFORM(public.ST_COLLECT(sdo_top_point,sdo_catchment),4269));
 
    --------------------------------------------------------------------------
    -- Step 80
@@ -320,7 +194,7 @@ BEGIN
    int_column_x := rec.out_columnX;
    int_row_y    := rec.out_rowY;
    --RAISE WARNING '% %',int_column_x,int_row_y;
-   --RAISE WARNING 'deepest cell %',ST_AsEWKT(ST_Transform(ST_PixelAsPoint(rast,int_column_x,int_row_y),4269));
+   --RAISE WARNING 'deepest cell %',public.ST_ASEWKT(public.ST_TRANSFORM(public.ST_PIXELASPOINT(rast,int_column_x,int_row_y),4269));
 
    --------------------------------------------------------------------------
    -- Step 90
@@ -331,7 +205,7 @@ BEGIN
       ,p_columnX      := int_column_x
       ,p_rowY         := int_row_y
    );
-   --RAISE WARNING '%',ST_AsEWKT(ST_Transform(sdo_downstream,4269));
+   --RAISE WARNING '%',public.ST_ASEWKT(public.ST_TRANSFORM(sdo_downstream,4269));
 
    --------------------------------------------------------------------------
    -- Step 100
@@ -344,18 +218,18 @@ BEGIN
    FROM
    ST_DumpPoints(sdo_downstream);
    
-   sdo_grid_point := ST_ClosestPoint(
+   sdo_grid_point := public.ST_CLOSESTPOINT(
        sdo_downstream
       ,sdo_point
    );
-   --RAISE WARNING '%',ST_AsEWKT(ST_Transform(sdo_catchment,4269));
-   --RAISE WARNING '%',ST_AsEWKT(ST_Transform(sdo_grid_point,4269));
+   --RAISE WARNING '%',public.ST_ASEWKT(public.ST_TRANSFORM(sdo_catchment,4269));
+   --RAISE WARNING '%',public.ST_ASEWKT(public.ST_TRANSFORM(sdo_grid_point,4269));
    
    --------------------------------------------------------------------------
    -- Step 110
    -- Use new grid point to split catchment
    --------------------------------------------------------------------------
-   rec := ST_WorldToRasterCoord(
+   rec := public.ST_WORLDTORASTERCOORD(
        rast
       ,sdo_grid_point
    );
@@ -368,8 +242,8 @@ BEGIN
    int_column_x := rec.columnx;
    int_row_y    := rec.rowy;
    --RAISE WARNING '% %',int_column_x,int_row_y;
-   --RAISE WARNING 'split point %',ST_AsEWKT(ST_Transform(ST_PixelAsPoint(rast,int_column_x,int_row_y),4269));
-   --RAISE WARNING '% %',ST_Width(rast),ST_Height(rast);
+   --RAISE WARNING 'split point %',public.ST_ASEWKT(public.ST_TRANSFORM(public.ST_PIXELASPOINT(rast,int_column_x,int_row_y),4269));
+   --RAISE WARNING '% %',public.ST_WIDTH(rast),public.ST_HEIGHT(rast);
    
    --------------------------------------------------------------------------
    -- Step 120
@@ -380,29 +254,29 @@ BEGIN
       ,p_row_y    := int_row_y
       ,iout_rast  := rast
    );
-   --RAISE WARNING '%',ST_AsEWKT(ST_Transform(ST_MinConvexHull(rec.iout_rast),4269));
-   --RAISE WARNING '% %',ST_Width(rec.iout_rast),ST_Height(rec.iout_rast);
+   --RAISE WARNING '%'  ,public.ST_ASEWKT(public.ST_TRANSFORM(public.ST_MINCONVEXHULL(rec.iout_rast),4269));
+   --RAISE WARNING '% %',public.ST_WIDTH(rec.iout_rast),public.ST_HEIGHT(rec.iout_rast);
    
    --------------------------------------------------------------------------
    -- Step 130
    -- Blank out all but the delineated cells (make nodata 0 for ST_Polygon)
    --------------------------------------------------------------------------
-   rast := ST_Reclass(
+   rast := public.ST_RECLASS(
        rec.iout_rast
       ,1
       ,'[0-98]:0,99:99,[100-255]:0'
       ,'8BUI'
       ,0
    );
-   --RAISE WARNING 'reclassed % %',ST_AREA(ST_MinConvexHull(rast)),ST_Summary(rast);
+   --RAISE WARNING 'reclassed % %',public.ST_AREA(public.ST_MINCONVEXHULL(rast)),public.ST_SUMMARY(rast);
    
    --------------------------------------------------------------------------
    -- Step 140
    -- Build a polygon from the remaining cells with value 99
    -- Clip the results down the original catchment size to remove padding
    --------------------------------------------------------------------------
-   sdo_results := ST_Polygon(
-       ST_Clip(
+   sdo_results := public.ST_POLYGON(
+       public.ST_CLIP(
            rast
           ,sdo_catchment
           ,255
@@ -410,16 +284,16 @@ BEGIN
        )
       ,1
    );
-   --RAISE WARNING '%',ST_Area(sdo_catchment);
-   --RAISE WARNING '% %',ST_Area(sdo_results),ST_AsEWKT(ST_Transform(sdo_results,4269));
+   --RAISE WARNING '%',public.ST_AREA(sdo_catchment);
+   --RAISE WARNING '% %',public.ST_AREA(sdo_results),public.ST_ASEWKT(public.ST_TRANSFORM(sdo_results,4269));
    
    --------------------------------------------------------------------------
    -- Step 150
    -- Reduce to single polygon if possible
    --------------------------------------------------------------------------
-   IF ST_NumGeometries(sdo_results) = 1
+   IF public.ST_NUMGEOMETRIES(sdo_results) = 1
    THEN
-      sdo_results := ST_GeometryN(sdo_results,1);
+      sdo_results := public.ST_GEOMETRYN(sdo_results,1);
 
    END IF;
    
@@ -429,7 +303,7 @@ BEGIN
    --------------------------------------------------------------------------
    IF int_original_srid <> int_raster_srid
    THEN
-      sdo_results := ST_Transform(
+      sdo_results := public.ST_TRANSFORM(
           sdo_results
          ,int_original_srid
       );
@@ -446,14 +320,19 @@ END;
 $BODY$ 
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_m.split_catchment(
-    GEOMETRY
-   ,BIGINT
-   ,VARCHAR
-) OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_m.split_catchment(
-    GEOMETRY
-   ,BIGINT
-   ,VARCHAR
-) TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_m.split_catchment';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;

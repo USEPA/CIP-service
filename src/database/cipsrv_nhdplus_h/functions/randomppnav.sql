@@ -15,11 +15,11 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.randomppnav(
    ,OUT out_nhdplusid1         BIGINT
    ,OUT out_reachcode1         VARCHAR
    ,OUT out_measure1           NUMERIC
-   ,OUT out_shape1             GEOMETRY
+   ,OUT out_shape1             public.GEOMETRY
    ,OUT out_nhdplusid2         BIGINT
    ,OUT out_reachcode2         VARCHAR
    ,OUT out_measure2           NUMERIC
-   ,OUT out_shape2             GEOMETRY
+   ,OUT out_shape2             public.GEOMETRY
    ,OUT out_return_code        INTEGER
    ,OUT out_status_message     VARCHAR
 )
@@ -34,7 +34,7 @@ DECLARE
    int_terminalpathid BIGINT;
    boo_check          BOOLEAN;
    int_sanity         INTEGER;
-   sdo_flowline       GEOMETRY;
+   sdo_flowline       public.GEOMETRY;
    int_sancheck       INTEGER;
    
 BEGIN
@@ -136,7 +136,7 @@ BEGIN
       ,b.reachcode
       ,a.fmeasure
       ,a.tmeasure
-      ,CASE WHEN p_return_geometry THEN b.shape ELSE NULL::GEOMETRY END AS shape
+      ,CASE WHEN p_return_geometry THEN b.shape ELSE NULL::public.GEOMETRY END AS shape
       INTO
        out_nhdplusid2
       ,out_reachcode2
@@ -181,8 +181,8 @@ BEGIN
    --------------------------------------------------------------------------
    IF p_return_geometry
    THEN
-      sdo_flowline := ST_TRANSFORM(sdo_flowline,4326);   
-      out_shape2   := ST_Force2D(ST_GeometryN(ST_LocateAlong(sdo_flowline,out_measure2),1));
+      sdo_flowline := public.ST_TRANSFORM(sdo_flowline,4326);   
+      out_shape2   := public.ST_FORCE2D(public.ST_GEOMETRYN(public.ST_LOCATEALONG(sdo_flowline,out_measure2),1));
       
    END IF;
 
@@ -190,13 +190,20 @@ END;
 $BODY$
 LANGUAGE plpgsql;
 
-ALTER FUNCTION cipsrv_nhdplus_h.randomppnav(
-    VARCHAR
-   ,BOOLEAN
-) OWNER TO cipsrv;
-
-GRANT EXECUTE ON FUNCTION cipsrv_nhdplus_h.randomppnav(
-    VARCHAR
-   ,BOOLEAN
-) TO PUBLIC;
+DO $$DECLARE 
+   a VARCHAR;b VARCHAR;
+BEGIN
+   SELECT p.oid::regproc,pg_get_function_identity_arguments(p.oid)
+   INTO a,b FROM pg_catalog.pg_proc p LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid::regproc::text = 'cipsrv_nhdplus_h.randomppnav';
+   IF b IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s(%s) OWNER TO cipsrv',a,b);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s(%s) TO PUBLIC',a,b);
+   ELSE
+   IF a IS NOT NULL THEN 
+   EXECUTE FORMAT('ALTER FUNCTION %s OWNER TO cipsrv',a);
+   EXECUTE FORMAT('GRANT EXECUTE ON FUNCTION %s TO PUBLIC',a);
+   ELSE RAISE EXCEPTION 'prob'; 
+   END IF;END IF;
+END$$;
 

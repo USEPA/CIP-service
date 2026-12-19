@@ -57,7 +57,7 @@ BEGIN
          ,istribal             VARCHAR(1)  NOT NULL
          ,istribal_areasqkm    NUMERIC
          ,isnavigable          VARCHAR(1)  NOT NULL
-         ,shape                GEOMETRY
+         ,shape                public.GEOMETRY
       );
 
       CREATE UNIQUE INDEX tmp_cip_out_pk 

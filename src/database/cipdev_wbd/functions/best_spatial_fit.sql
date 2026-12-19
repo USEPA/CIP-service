@@ -8,7 +8,7 @@ BEGIN
    EXECUTE FORMAT('DROP FUNCTION IF EXISTS %s(%s)',a,b);ELSE
    IF a IS NOT NULL THEN EXECUTE FORMAT('DROP FUNCTION IF EXISTS %s',a);END IF;END IF;
 END$$;
-
+z.
 CREATE OR REPLACE FUNCTION cipdev_wbd.best_spatial_fit(
     IN  p_geometry                     GEOMETRY
    ,IN  p_objectid                     INTEGER

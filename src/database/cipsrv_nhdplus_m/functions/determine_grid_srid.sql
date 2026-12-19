@@ -10,7 +10,7 @@ EXCEPTION
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.determine_grid_srid(
-    IN  p_geometry          GEOMETRY
+    IN  p_geometry          public.GEOMETRY
    ,IN  p_known_region      VARCHAR
    ,OUT out_srid            INTEGER
    ,OUT out_grid_size       NUMERIC

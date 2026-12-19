@@ -78,7 +78,7 @@ print(" ");
 force_date = True;
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu12_f3_esri";
+source    = source_conn + r"/cipsrv_wbd.wbd_hu12_f3";
 outname   = "hu12";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -94,7 +94,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu12sp_f3_esri";
+source    = source_conn + r"/cipsrv_wbd.wbd_hu12sp_f3";
 outname   = "hu12sp";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -110,7 +110,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu10_f3_esri";
+source    = source_conn + r"/cipdev_wbd.wbd_hu10_f3";
 outname   = "hu10";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -126,7 +126,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu10sp_f3_esri";
+source    = source_conn + r"/cipdev_wbd.wbd_hu10sp_f3";
 outname   = "hu10sp";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -142,7 +142,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu8_f3_esri";
+source    = source_conn + r"/cipdev_wbd.wbd_hu8_f3";
 outname   = "hu8";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -158,7 +158,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu8sp_f3_esri";
+source    = source_conn + r"/cipdev_wbd.wbd_hu8sp_f3";
 outname   = "hu8sp";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -174,7 +174,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu6_f3_esri";
+source    = source_conn + r"/cipdev_wbd.wbd_hu6_f3";
 outname   = "hu6";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -190,7 +190,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu6sp_f3_esri";
+source    = source_conn + r"/cipdev_wbd.wbd_hu6sp_f3";
 outname   = "hu6sp";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -206,7 +206,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu4_f3_esri";
+source    = source_conn + r"/cipdev_wbd.wbd_hu4_f3";
 outname   = "hu4";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -222,7 +222,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu4sp_f3_esri";
+source    = source_conn + r"/cipdev_wbd.wbd_hu4sp_f3";
 outname   = "hu4sp";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -238,7 +238,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu2_f3_esri";
+source    = source_conn + r"/cipdev_wbd.wbd_hu2_f3";
 outname   = "hu2";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);
@@ -254,7 +254,7 @@ print(outname + " export complete.");
 print(" ");
 
 ###############################################################################
-source    = source_conn + r"/cipsrv_gis.wbd_hu2sp_f3_esri";
+source    = source_conn + r"/cipdev_wbd.wbd_hu2sp_f3";
 outname   = "hu2sp";
 target_nm = work_path + os.sep + container_name + os.sep + outname;
 ret       = fcexporter(source,outname,work_path,container_name,force_date=force_date);

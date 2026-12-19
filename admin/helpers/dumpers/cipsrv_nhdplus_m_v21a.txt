@@ -1,0 +1,32 @@
+pg_dump.exe -h $env:POSTGRSQL_HOST -p $env:POSTGRSQL_PORT `
+-d $env:POSTGRSQL_DB -U cipsrv -Fc -v      `
+-t cipsrv_nhdplus_m.networknhdflowline     `
+-t cipsrv_nhdplus_m.nhdarea                `
+-t cipsrv_nhdplus_m.nhdline                `
+-t cipsrv_nhdplus_m.nhdpluscatchment       `
+-t cipsrv_nhdplus_m.nhdpluscatchment_3338  `
+-t cipsrv_nhdplus_m.nhdpluscatchment_5070  `
+-t cipsrv_nhdplus_m.nhdpluscatchment_26904 `
+-t cipsrv_nhdplus_m.nhdpluscatchment_32161 `
+-t cipsrv_nhdplus_m.nhdpluscatchment_32655 `
+-t cipsrv_nhdplus_m.nhdpluscatchment_32702 `
+-t cipsrv_nhdplus_m.nhdpluscatchment_xwalk `
+-t cipsrv_nhdplus_m.nhdpluscatchmentfpp    `
+-t cipsrv_nhdplus_m.nhdpluscatchmenttpp    `
+-t cipsrv_nhdplus_m.nhdpluscatchmentvpp    `
+-t cipsrv_nhdplus_m.nhdplusflow            `
+-t cipsrv_nhdplus_m.nhdplusgage            `
+-t cipsrv_nhdplus_m.nhdplussink            `
+-t cipsrv_nhdplus_m.nhdpoint               `
+-t cipsrv_nhdplus_m.nhdwaterbody           `
+-t cipsrv_nhdplus_m.nonnetworknhdflowline  `
+-t cipsrv_nhdplus_m.oceancatchment         `
+-t cipsrv_nhdplus_m.oceancatchment_3338    `
+-t cipsrv_nhdplus_m.oceancatchment_5070    `
+-t cipsrv_nhdplus_m.oceancatchment_26904   `
+-t cipsrv_nhdplus_m.oceancatchment_32161   `
+-t cipsrv_nhdplus_m.oceancatchment_32655   `
+-t cipsrv_nhdplus_m.oceancatchment_32702   `
+-t cipsrv_nhdplus_m.oceancatchment_xwalk   `
+-t cipsrv_nhdplus_m.wbdhu12                `
+-f cipsrv_nhdplus_m_v21a_2.dmp

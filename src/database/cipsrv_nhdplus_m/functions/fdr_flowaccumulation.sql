@@ -10,14 +10,16 @@ BEGIN
 END$$;
 
 CREATE OR REPLACE FUNCTION cipsrv_nhdplus_m.fdr_flowaccumulation(
-    p_area_of_interest        IN  GEOMETRY
+    p_area_of_interest        IN  public.GEOMETRY
    ,p_default_weight          IN  INTEGER DEFAULT 1
    ,p_known_region            IN  VARCHAR DEFAULT NULL
-   ,out_flow_accumulation     OUT RASTER
+   ,p_debug                   IN  BOOLEAN DEFAULT FALSE
+   ,p_debug_identifier        IN  VARCHAR DEFAULT NULL
+   ,out_flow_accumulation     OUT public.RASTER
    ,out_max_accumulation      OUT INTEGER
    ,out_max_accumulation_x    OUT INTEGER
    ,out_max_accumulation_y    OUT INTEGER
-   ,out_max_accumulation_pt   OUT GEOMETRY
+   ,out_max_accumulation_pt   OUT public.GEOMETRY
    ,out_raster_srid           OUT INTEGER
    ,out_cell_size_m           OUT NUMERIC
    ,out_return_code           OUT INTEGER
@@ -33,7 +35,7 @@ DECLARE
    int_default_weight  INTEGER := p_default_weight;
    int_columns         INTEGER;
    int_rows            INTEGER;
-   rast_fdr            RASTER;
+   rast_fdr            public.RASTER;
    int_depth           INTEGER;
    int_nidp_value      INTEGER;
    int_fdr_value       INTEGER;
@@ -47,7 +49,7 @@ DECLARE
    mat_fdr             INTEGER[][];
    mat_nidp            INTEGER[][];
    mat_accum           INTEGER[][];
-   sdo_aoi             GEOMETRY;
+   sdo_aoi             public.GEOMETRY;
 
 BEGIN
 
@@ -91,7 +93,7 @@ BEGIN
    IF rec.out_return_code <> 0
    THEN
       RAISE EXCEPTION '%: %', rec.out_return_code,rec.out_status_message;
-      
+
    END IF;
 
    ----------------------------------------------------------------------------
@@ -103,7 +105,13 @@ BEGIN
       sdo_aoi := p_area_of_interest;
       
    ELSE
-      sdo_aoi := ST_Transform(p_area_of_interest,out_raster_srid);
+      sdo_aoi := public.ST_TRANSFORM(p_area_of_interest,out_raster_srid);
+      
+   END IF;
+   
+   IF p_debug
+   THEN
+      RAISE WARNING 'debug id %',p_debug_identifier;
       
    END IF;
    
@@ -116,7 +124,7 @@ BEGIN
       ,p_crop            := TRUE
    );
    rast_fdr := rec.out_FDR;
-   
+
    IF rast_fdr IS NULL
    THEN
       RAISE WARNING 'area of interest does not intersect grid %',out_raster_srid;
@@ -130,8 +138,14 @@ BEGIN
    -- Step 40
    -- Create the nidp and results rasters
    ----------------------------------------------------------------------------
-   int_columns := public.ST_Width(rast_fdr);
-   int_rows    := public.ST_Height(rast_fdr);
+   int_columns := public.ST_WIDTH(rast_fdr);
+   int_rows    := public.ST_HEIGHT(rast_fdr);
+   
+   IF p_debug
+   THEN
+      RAISE WARNING 'initial raster is % cols by % rows for % bytes',int_columns,int_rows,PG_COLUMN_SIZE(rast_fdr);
+   
+   END IF;
    
    IF int_columns IS NULL
    OR int_rows    IS NULL
@@ -142,9 +156,15 @@ BEGIN
    
    END IF;
 
-   out_flow_accumulation := public.ST_MakeEmptyRaster(
+   out_flow_accumulation := public.ST_MAKEEMPTYRASTER(
       rast := rast_fdr
    );
+   
+   IF p_debug
+   THEN
+      RAISE WARNING 'raw out flow accum raster is % cols by % rows for % bytes',public.ST_WIDTH(out_flow_accumulation),public.ST_HEIGHT(out_flow_accumulation),PG_COLUMN_SIZE(out_flow_accumulation);
+   
+   END IF;
 
    out_flow_accumulation := public.ST_AddBand(
        rast         := out_flow_accumulation
@@ -153,28 +173,40 @@ BEGIN
       ,initialvalue := -2
       ,nodataval    := -1
    );
+   
+   IF p_debug
+   THEN
+      RAISE WARNING 'seeded out flow accum raster is % cols by % rows for % bytes',public.ST_WIDTH(out_flow_accumulation),public.ST_HEIGHT(out_flow_accumulation),PG_COLUMN_SIZE(out_flow_accumulation);
+   
+   END IF;
 
    ----------------------------------------------------------------------------
    -- Step 50
    -- Generate the nidp raster set and carve original nodata into output raster
    ----------------------------------------------------------------------------
-   mat_fdr  := public.ST_DumpValues(
+   mat_fdr  := public.ST_DUMPVALUES(
        rast    := rast_fdr
       ,nband   := 1
       ,exclude_nodata_value := FALSE
    );
 
-   mat_nidp := public.ST_DumpValues(
+   mat_nidp := public.ST_DUMPVALUES(
        rast    := out_flow_accumulation
       ,nband   := 1
       ,exclude_nodata_value := FALSE
    );
 
-   mat_accum := public.ST_DumpValues(
+   mat_accum := public.ST_DUMPVALUES(
        rast    := out_flow_accumulation
       ,nband   := 1
       ,exclude_nodata_value := FALSE
    );
+
+   IF p_debug
+   THEN
+      RAISE WARNING 'initial mat_accum array is % cols by % rows for % bytes',ARRAY_LENGTH(mat_accum,2),ARRAY_LENGTH(mat_accum,1),PG_COLUMN_SIZE(mat_accum);
+   
+   END IF;
 
    FOR i IN 1 .. int_columns
    LOOP
@@ -403,6 +435,7 @@ BEGIN
 
                --++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
                IF int_nidp_value > 1
+               OR mat_fdr[int_working_y][int_working_x] = 255
                THEN
                   --RAISE WARNING 'intersection found at %, %',int_working_x,int_working_y;
                   boo_continue := FALSE;
@@ -422,18 +455,103 @@ BEGIN
       END LOOP;
 
    END LOOP;
+   
+   mat_fdr  := NULL;
+   mat_nidp := NULL;
 
    ----------------------------------------------------------------------------
    -- Step 60
    -- Return the matrix as raster
    ----------------------------------------------------------------------------
+   IF p_debug
+   THEN
+      RAISE WARNING 'pass 1 size % cols by % rows for % bytes',ARRAY_LENGTH((mat_accum)[:][1:2000],2),ARRAY_LENGTH((mat_accum)[:][1:2000],1),PG_COLUMN_SIZE((mat_accum)[:][1:2000]);
+         
+   END IF;
+   
    out_flow_accumulation := public.ST_SETVALUES(
        rast    := out_flow_accumulation
       ,nband   := 1
       ,x       := 1
       ,y       := 1
-      ,newvalueset := mat_accum
+      ,newvalueset := (mat_accum)[:][1:2000]
    );
+   
+   IF ARRAY_LENGTH(mat_accum,2) > 2000
+   THEN
+   
+      IF p_debug
+      THEN
+         RAISE WARNING 'pass 2 size % cols by % rows for % bytes',ARRAY_LENGTH((mat_accum)[:][2001:4000],2),ARRAY_LENGTH((mat_accum)[:][2001:4000],1),PG_COLUMN_SIZE((mat_accum)[:][2001:4000]);
+            
+      END IF;
+      
+      out_flow_accumulation := public.ST_SETVALUES(
+          rast    := out_flow_accumulation
+         ,nband   := 1
+         ,x       := 2001
+         ,y       := 1
+         ,newvalueset := (mat_accum)[:][2001:4000]
+      );
+   
+   END IF;
+   
+   IF ARRAY_LENGTH(mat_accum,2) > 4000
+   THEN
+   
+      IF p_debug
+      THEN
+         RAISE WARNING 'pass 3 size % cols by % rows for % bytes',ARRAY_LENGTH((mat_accum)[:][4001:6000],2),ARRAY_LENGTH((mat_accum)[:][4001:6000],1),PG_COLUMN_SIZE((mat_accum)[:][4001:6000]);
+            
+      END IF;
+      
+      out_flow_accumulation := public.ST_SETVALUES(
+          rast    := out_flow_accumulation
+         ,nband   := 1
+         ,x       := 4001
+         ,y       := 1
+         ,newvalueset := (mat_accum)[:][4001:6000]
+      );
+   
+   END IF;
+   
+   IF ARRAY_LENGTH(mat_accum,2) > 6000
+   THEN
+   
+      IF p_debug
+      THEN
+         RAISE WARNING 'pass 4 size % cols by % rows for % bytes',ARRAY_LENGTH((mat_accum)[:][6001:8000],2),ARRAY_LENGTH((mat_accum)[:][6001:8000],1),PG_COLUMN_SIZE((mat_accum)[:][6001:8000]);
+            
+      END IF;
+      
+      out_flow_accumulation := public.ST_SETVALUES(
+          rast    := out_flow_accumulation
+         ,nband   := 1
+         ,x       := 6001
+         ,y       := 1
+         ,newvalueset := (mat_accum)[:][6001:8000]
+      );
+   
+   END IF;
+   
+   IF ARRAY_LENGTH(mat_accum,2) > 8000
+   THEN
+   
+      IF p_debug
+      THEN
+         RAISE WARNING 'pass 5 size % cols by % rows for % bytes',ARRAY_LENGTH((mat_accum)[:][8001:],2),ARRAY_LENGTH((mat_accum)[:][8001:],1),PG_COLUMN_SIZE((mat_accum)[:][8001:]);
+            
+      END IF;
+      
+      out_flow_accumulation := public.ST_SETVALUES(
+          rast    := out_flow_accumulation
+         ,nband   := 1
+         ,x       := 8001
+         ,y       := 1
+         ,newvalueset := (mat_accum)[:][8001:]
+      );
+   
+   END IF;
    
    ----------------------------------------------------------------------------
    -- Step 70

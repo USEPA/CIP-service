@@ -17,8 +17,8 @@ CREATE OR REPLACE FUNCTION cipsrv_nhdplus_h.randomcatchment(
    ,OUT out_nhdplusid           BIGINT
    ,OUT out_areasqkm            NUMERIC
    ,OUT out_catchmentstatecodes VARCHAR[]
-   ,OUT out_shape               GEOMETRY
-   ,OUT out_centroid            GEOMETRY
+   ,OUT out_shape               public.GEOMETRY
+   ,OUT out_centroid            public.GEOMETRY
    ,OUT out_return_code         INTEGER
    ,OUT out_status_message      VARCHAR
 )
@@ -283,8 +283,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -300,8 +300,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -317,8 +317,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -334,8 +334,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -351,8 +351,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
@@ -368,8 +368,8 @@ BEGIN
       SELECT
        a.areasqkm
       ,a.catchmentstatecodes
-      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::GEOMETRY END AS shape
-      ,CASE WHEN boo_return_geometry THEN ST_PointOnSurface(a.shape) ELSE NULL::GEOMETRY END AS shape_centroid
+      ,CASE WHEN boo_return_geometry THEN a.shape ELSE NULL::public.GEOMETRY END AS shape
+      ,CASE WHEN boo_return_geometry THEN public.ST_POINTONSURFACE(a.shape) ELSE NULL::public.GEOMETRY END AS shape_centroid
       INTO
        out_areasqkm
       ,out_catchmentstatecodes
